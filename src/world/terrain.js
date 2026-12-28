@@ -17,7 +17,9 @@ function heightAt(x,z) {
   const shape = (x,z) => 0.62*noise(x*0.0045,z*0.0045,seed)
     + 0.28*noise(x*0.013,z*0.013,seed+91)
     + 0.10*noise(x*0.032,z*0.032,seed+173);
-  return C.terrain.hillAmplitude * (shape(x,z)-shape(0,0));
+  const broad=noise(x*0.006,z*0.006,seed+401);
+  const rockRoughness=Math.max(0,broad-0.38)*noise(x*0.075,z*0.075,seed+1901)*0.7;
+  return C.terrain.hillAmplitude * (shape(x,z)-shape(0,0)) + rockRoughness;
 }
 function trailAt(x,z) {
   const center=Math.sin(z*0.0032)*22 + Math.sin(z*0.0011)*11;
@@ -130,7 +132,7 @@ export function createTerrain(scene, physics) {
     const f={x:2*(q.x*q.z+q.w*q.y),z:1-2*(q.x*q.x+q.y*q.y)};
     const side={x:f.z,z:-f.x}, surface=surfaceAt(worldX,worldZ);
     const intensity=surface.name==='sand'?1:surface.name==='mud'?0.72:surface.name==='grass'?0.24:0;
-    if(surface.name==='sand' || surface.name==='mud') {
+    if(F.surfaceEffects && (surface.name==='sand' || surface.name==='mud')) {
       if(lastTrack.valid) trackCarry+=Math.hypot(p.x-lastTrack.x,p.z-lastTrack.z);
       lastTrack.x=p.x; lastTrack.z=p.z; lastTrack.valid=true;
       while(trackCarry>=0.45) {
