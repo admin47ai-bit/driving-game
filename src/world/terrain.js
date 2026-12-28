@@ -105,7 +105,8 @@ export function createTerrain(scene, physics) {
     const frost=noise(x*0.011,z*0.011,cfg.seed+1301);
     const biome=biomeAt(z).name;
     let name='grass';
-    if(biome==='desert') name=broad>0.72?'rock':'sand';
+    if(!F.biomeTerrain) name=frost>0.72?'ice':broad<-.34?'sand':broad>.38?'rock':detail>.28?'mud':'grass';
+    else if(biome==='desert') name=broad>0.72?'rock':'sand';
     else if(biome==='snow') name=frost>0.94?'rock':'ice';
     else if(biome==='forest') name=detail>-0.12?'mud':(broad>0.58?'rock':'grass');
     else if(biome==='mountains') name=broad>-0.12?'rock':'ice';
