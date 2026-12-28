@@ -92,6 +92,9 @@ export function createTerrain(scene, physics) {
       if(sx || sz) {
         origin.x+=sx; origin.z+=sz;
         body.setTranslation({x:pos.x-sx,y:pos.y,z:pos.z-sz},true);
+        for(let i=0;i<particleCount;i++){particlePositions[i*3]-=sx;particlePositions[i*3+2]-=sz;}
+        for(let i=0;i<trackCount;i++){trackPositions[i*3]-=sx;trackPositions[i*3+2]-=sz;}
+        particleGeometry.attributes.position.needsUpdate=true; trackGeometry.attributes.position.needsUpdate=true;
         for(const chunk of chunks.values()) {
           chunk.mesh.position.x-=sx; chunk.mesh.position.z-=sz;
           const cp=chunk.collider.translation();
@@ -108,6 +111,11 @@ export function createTerrain(scene, physics) {
   particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3).setUsage(THREE.DynamicDrawUsage));
   const particleMaterial=new THREE.PointsMaterial({color:0xc5ad82,size:0.16,transparent:true,opacity:0.58,depthWrite:false,sizeAttenuation:true});
   const particles=new THREE.Points(particleGeometry,particleMaterial); particles.frustumCulled=false; scene.add(particles);
+  const trackCount=1800, trackPositions=new Float32Array(trackCount*3), trackGeometry=new THREE.BufferGeometry();
+  trackGeometry.setAttribute('position',new THREE.BufferAttribute(trackPositions,3).setUsage(THREE.DynamicDrawUsage));
+  const trackMaterial=new THREE.PointsMaterial({color:0x40372c,size:0.19,transparent:true,opacity:0.42,depthWrite:false,sizeAttenuation:true});
+  const tracks=new THREE.Points(trackGeometry,trackMaterial); tracks.frustumCulled=false; scene.add(tracks);
+  let trackCursor=0, trackCarry=0, lastTrack={x:0,z:0,valid:false};
   let particleCursor=0, spawnCarry=0;
   function updateEffects(body,speed,dt) {
     for(let i=0;i<particleCount;i++) if(particleLife[i]>0) {
@@ -119,6 +127,18 @@ export function createTerrain(scene, physics) {
     const f={x:2*(q.x*q.z+q.w*q.y),z:1-2*(q.x*q.x+q.y*q.y)};
     const side={x:f.z,z:-f.x}, surface=surfaceAt(worldX,worldZ);
     const intensity=surface.name==='sand'?1:surface.name==='mud'?0.72:surface.name==='grass'?0.24:0;
+    if(surface.name==='sand' || surface.name==='mud') {
+      if(lastTrack.valid) trackCarry+=Math.hypot(p.x-lastTrack.x,p.z-lastTrack.z);
+      lastTrack.x=p.x; lastTrack.z=p.z; lastTrack.valid=true;
+      while(trackCarry>=0.45) {
+        trackCarry-=0.45;
+        for(const sign of [-1,1]) {
+          const i=trackCursor++%trackCount, x=p.x-f.x*1.35+side.x*sign*0.72, z=p.z-f.z*1.35+side.z*sign*0.72;
+          trackPositions[i*3]=x; trackPositions[i*3+1]=heightAt(x+origin.x,z+origin.z)+0.035; trackPositions[i*3+2]=z;
+        }
+      }
+      trackGeometry.attributes.position.needsUpdate=true;
+    } else lastTrack.valid=false;
     if(F.surfaceEffects && intensity>0 && Math.abs(speed)>4) {
       spawnCarry+=dt*(Math.abs(speed)*0.9*intensity);
       while(spawnCarry>=0.08) {
@@ -137,6 +157,6 @@ export function createTerrain(scene, physics) {
   const initial={x:0,y:0,z:0}; update({translation:()=>initial,setTranslation(){}});
   return {update, updateEffects, surfaceAt, heightAt(x,z){return heightAt(x+origin.x,z+origin.z);}, get origin(){return {...origin};}, get chunkCount(){return chunks.size;}, dispose(){
     for(const [key,chunk] of chunks) removeChunk(key,chunk);
-    scene.remove(root,particles); material.dispose(); particleGeometry.dispose(); particleMaterial.dispose();
+    scene.remove(root,particles,tracks); material.dispose(); particleGeometry.dispose(); particleMaterial.dispose(); trackGeometry.dispose(); trackMaterial.dispose();
   }};
 }
