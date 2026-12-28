@@ -97,7 +97,7 @@ renderer.setAnimationLoop(now => {
   sun.castShadow = F.shadows;
   const weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
   terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
-  audio.update(car,weatherState,F.audioSystem);
+  audio.update(car,weatherState,F.audioSystem,F.weatherEffects);
   renderer.render(scene, camera);
   hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition, weatherState);
 });
