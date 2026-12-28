@@ -2,10 +2,10 @@ import * as THREE from 'three';
 
 const TYPES = ['clear','rain','snow','sandstorm'];
 const WEATHER = {
-  clear:{grip:1,rolling:1,visibility:1,color:0xffffff,rate:0},
-  rain:{grip:0.86,rolling:1.12,visibility:0.68,color:0xb9d9ed,rate:150},
-  snow:{grip:0.78,rolling:1.18,visibility:0.58,color:0xeaf5ff,rate:65},
-  sandstorm:{grip:0.84,rolling:1.24,visibility:0.34,color:0xd8b17b,rate:110}
+  clear:{grip:1,rolling:1,visibility:1,rate:0},
+  rain:{grip:0.86,rolling:1.12,visibility:0.68,rate:150},
+  snow:{grip:0.78,rolling:1.18,visibility:0.58,rate:65},
+  sandstorm:{grip:0.84,rolling:1.24,visibility:0.34,rate:110}
 };
 const clamp01=v=>Math.max(0,Math.min(1,v));
 const smooth=t=>{t=clamp01(t);return t*t*(3-2*t);};
@@ -26,7 +26,7 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     carGroup.add(light,target);light.target=target;lights.push(light);
   }
   let phase=0.375,weatherElapsed=0,weatherCycle=0,current=0,target=0,blend=1,cursor=0,spawnCarry=0;
-  const scratch=new THREE.Color(),nightSky=new THREE.Color(0x101b32),nightFog=new THREE.Color(0x18243a);
+  const nightSky=new THREE.Color(0x101b32),nightFog=new THREE.Color(0x18243a);
   function chooseWeather(biome) {
     weatherCycle++;
     if(weatherCycle%2===0) return 0;
@@ -59,14 +59,16 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     const weatherAmount=Math.max((1-t)*(a.rate>0?1:0),t*(b.rate>0?1:0));
     sun.intensity=flags.dayNight?1.8*(0.12+0.88*day):1.8;
     hemi.intensity=flags.dayNight?0.3+1.3*day:1.6;
+    const sunAngle=flags.dayNight?angle:Math.PI/2;
+    sun.position.set(carGroup.position.x+Math.cos(sunAngle)*90,carGroup.position.y+Math.sin(sunAngle)*90,carGroup.position.z+32);
+    sun.target.position.copy(carGroup.position);
     if(flags.dayNight) {
-      sun.position.set(carGroup.position.x+Math.cos(angle)*90,carGroup.position.y+Math.sin(angle)*90,carGroup.position.z+32);
-      sun.target.position.copy(carGroup.position);
       scene.background.lerp(nightSky,night*0.76);
       scene.fog.color.lerp(nightFog,night*0.58);
     }
-    scene.fog.near*=visibility;
-    scene.fog.far*=visibility;
+    const weatherVisibility=flags.weather?visibility:1;
+    scene.fog.near*=weatherVisibility;
+    scene.fog.far*=weatherVisibility;
     if(activeType==='rain') material.color.setHex(0xb9d9ed);
     else if(activeType==='snow') material.color.setHex(0xeaf5ff);
     else if(activeType==='sandstorm') material.color.setHex(0xd8b17b);
