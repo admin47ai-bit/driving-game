@@ -15,5 +15,6 @@ export function createHud() {
     $('dash').style.display = FEATURES.speedometer ? '' : 'none';
     $('speed').textContent = Math.round(Math.abs(car.speed) * 3.6);
     $('gear').textContent = `${car.gear < 0 ? 'R' : 'Gear ' + car.gear}, ${Math.round(car.rpm/100)*100} rpm`;
+    $('surface').textContent = car.surface || 'air';
   } };
 }

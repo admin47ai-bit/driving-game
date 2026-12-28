@@ -45,7 +45,7 @@ renderer.setAnimationLoop(now => {
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
     prevP.copy(nowP); prevQ.copy(nowQ);
-    car.update({ ...input, ...pending }, C.step);
+    car.update({ ...input, ...pending }, C.step, terrain);
     physics.world.step();
     snap();
     if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
@@ -59,6 +59,7 @@ renderer.setAnimationLoop(now => {
   model.group.position.lerpVectors(prevP, nowP, acc / C.step);
   model.group.quaternion.slerpQuaternions(prevQ, nowQ, acc / C.step);
   model.update(car);
+  if (F.surfaceEffects) terrain.updateEffects(car.body, car.speed, dt);
   model.group.visible = F.carModel || F.cockpitCamera;
   model.outside.visible = !F.cockpitCamera; model.inside.visible = F.cockpitCamera;
   updateCamera(camera, model.group, F.cockpitCamera, dt);

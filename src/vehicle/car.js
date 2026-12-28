@@ -16,6 +16,7 @@ export function createCar({ RAPIER, world }) {
   for (const [x, z] of [[1,c.wheelbaseFront],[-1,c.wheelbaseFront],[1,c.wheelbaseRear],[-1,c.wheelbaseRear]])
     ctl.addWheel({ x: x*c.track/2, y: c.mountY, z }, { x:0, y:-1, z:0 }, { x:-1, y:0, z:0 }, C.suspension.rest, c.wheelRadius);
 
+  const wheelSurfaces = new Array(4);
   const car = { body, ctl, gear: 1, rpm: C.engine.idle, steer: 0, speed: 0, shiftWait: 0 };
 
   car.reset = (groundHeight = 0) => {
@@ -26,7 +27,7 @@ export function createCar({ RAPIER, world }) {
     car.gear = 1; car.steer = 0;
   };
 
-  car.update = (input, dt) => {
+  car.update = (input, dt, terrain) => {
     const e = C.engine, s = C.suspension, q = body.rotation(), v = body.linvel();
     const fwd = rotate({ x:0, y:0, z:1 }, q);
     const speed = car.speed = v.x*fwd.x + v.y*fwd.y + v.z*fwd.z;
@@ -65,7 +66,12 @@ export function createCar({ RAPIER, world }) {
 
     const hand = F.handbrake && input.handbrake;
     const engineBrake = F.engineAndGears && gas === 0 && Math.abs(speed) > 1 ? C.engine.engineBrake : 0;
+    let rollingScale = 0, surfaceWheels = 0;
     for (let i = 0; i < 4; i++) {
+      const contact = ctl.wheelIsInContact(i) ? ctl.wheelContactPoint(i) : null;
+      const surface = contact && terrain ? terrain.surfaceAt(contact.x + terrain.origin.x, contact.z + terrain.origin.z) : null;
+      wheelSurfaces[i] = surface;
+      if (surface) { rollingScale += surface.rolling; surfaceWheels++; }
       const rear = i > 1, share = rear ? 1 - C.brakes.frontShare : C.brakes.frontShare;
       let stop = F.brakes ? brake * C.brakes.force * share / 2 : 0;
       if (rear) stop += engineBrake / 2 + (hand ? C.brakes.handbrakeForce / 2 : 0);
@@ -74,13 +80,14 @@ export function createCar({ RAPIER, world }) {
       ctl.setWheelEngineForce(i, engine);
       ctl.setWheelBrake(i, stop * dt);                                     // Rapier takes brake as an impulse
       ctl.setWheelSteering(i, rear ? 0 : car.steer);
-      ctl.setWheelFrictionSlip(i, C.terrain.grip * (rear && hand ? C.tyre.handbrakeRearGrip : 1));
+      ctl.setWheelFrictionSlip(i, C.terrain.grip * (surface?.grip ?? 1) * (rear && hand ? C.tyre.handbrakeRearGrip : 1));
       ctl.setWheelSideFrictionStiffness(i, C.tyre.sideStiffness * (rear && hand ? C.tyre.handbrakeRearSide : 1));
       const k = F.independentSuspension ? 1 : s.rigidStiffness / s.stiffness;
-      ctl.setWheelSuspensionStiffness(i, s.stiffness * k);
+      const sink = surface?.name === 'sand' ? 0.72 : surface?.name === 'mud' ? 0.62 : 1;
+      ctl.setWheelSuspensionStiffness(i, s.stiffness * k * sink);
       ctl.setWheelSuspensionCompression(i, s.compression * Math.sqrt(k));
       ctl.setWheelSuspensionRelaxation(i, s.relaxation * Math.sqrt(k));
-      ctl.setWheelMaxSuspensionTravel(i, s.travel);
+      ctl.setWheelMaxSuspensionTravel(i, s.travel + (surface?.name === 'sand' ? 0.08 : surface?.name === 'mud' ? 0.12 : 0));
       ctl.setWheelMaxSuspensionForce(i, s.maxForce);
     }
 
@@ -88,7 +95,7 @@ export function createCar({ RAPIER, world }) {
     let grounded = 0;
     for (let i = 0; i < 4; i++) grounded += ctl.wheelIsInContact(i) ? 1 : 0;
     let resist = F.airDrag ? 0.5 * C.drag.airDensity * C.drag.cd * C.drag.area * mag : 0;   // N per (m/s)
-    if (grounded && mag > 0.5) resist += C.drag.rolling * c.mass * 9.81 / mag;
+    if (grounded && mag > 0.5) resist += C.drag.rolling * c.mass * 9.81 * (surfaceWheels ? rollingScale / surfaceWheels : 1) / mag;
     body.applyImpulse({ x:-v.x*resist*dt, y:0, z:-v.z*resist*dt }, true);
 
     // Rapier damps body roll heavily, so add part of the cornering roll moment back
@@ -97,6 +104,7 @@ export function createCar({ RAPIER, world }) {
       const t = c.mass * clamp(lateral, -10, 10) * s.rollMomentHeight * dt;
       body.applyTorqueImpulse({ x: fwd.x*t, y: fwd.y*t, z: fwd.z*t }, true);
     }
+    car.surface = wheelSurfaces.find(Boolean)?.name ?? 'air';
     ctl.updateVehicle(dt);
   };
   return car;
