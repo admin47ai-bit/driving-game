@@ -28,7 +28,7 @@ export function createCar({ RAPIER, world }) {
 
   car.update = (input, dt) => {
     const e = C.engine, s = C.suspension, q = body.rotation(), v = body.linvel();
-    const fwd = rotate({ x:0, y:0, z:1 }, q), left = rotate({ x:1, y:0, z:0 }, q);
+    const fwd = rotate({ x:0, y:0, z:1 }, q);
     const speed = car.speed = v.x*fwd.x + v.y*fwd.y + v.z*fwd.z;
 
     // S brakes while rolling forward and becomes the reverse accelerator once stopped (W mirrors it)
@@ -37,8 +37,7 @@ export function createCar({ RAPIER, world }) {
     if (car.gear < 0 && input.throttle > 0 && speed > -0.5) car.gear = 1;
     if (car.gear < 0) { gas = input.brake; brake = input.throttle; }
 
-    const gearRatio = () => (car.gear < 0 || !F.engineAndGears) ? (car.gear < 0 ? e.reverse : e.gears[1]) : e.gears[car.gear - 1];
-    let ratio = gearRatio() * e.final;
+    let ratio = (car.gear < 0 ? e.reverse : (!F.engineAndGears ? e.gears[1] : e.gears[car.gear - 1])) * e.final;
     const wheelRpm = Math.abs(speed) / (2*Math.PI*c.wheelRadius) * 60;
     car.shiftWait -= dt;
     if (car.gear > 0 && F.engineAndGears) {
@@ -49,7 +48,10 @@ export function createCar({ RAPIER, world }) {
         else if (car.rpm < e.shiftDown) to--;
       }
       to = clamp(to, 1, e.gears.length);
-      if (to !== car.gear) { car.gear = to; car.shiftWait = e.shiftDelay; ratio = gearRatio() * e.final; }
+      if (to !== car.gear) {
+        car.gear = to; car.shiftWait = e.shiftDelay;
+        ratio = e.gears[car.gear - 1] * e.final;
+      }
     }
     // below about 2500 rpm the clutch slips, so the engine can rev while the car is slow
     car.rpm = clamp(Math.max(wheelRpm * ratio, e.idle + gas * 1700), e.idle, e.redline + 200);
@@ -83,7 +85,8 @@ export function createCar({ RAPIER, world }) {
     }
 
     const mag = Math.hypot(v.x, v.y, v.z);
-    const grounded = [0,1,2,3].filter(i => ctl.wheelIsInContact(i)).length;
+    let grounded = 0;
+    for (let i = 0; i < 4; i++) grounded += ctl.wheelIsInContact(i) ? 1 : 0;
     let resist = F.airDrag ? 0.5 * C.drag.airDensity * C.drag.cd * C.drag.area * mag : 0;   // N per (m/s)
     if (grounded && mag > 0.5) resist += C.drag.rolling * c.mass * 9.81 / mag;
     body.applyImpulse({ x:-v.x*resist*dt, y:0, z:-v.z*resist*dt }, true);
