@@ -7,7 +7,7 @@ import { updateCamera } from './vehicle/camera.js';
 import { readInput } from './core/input.js';
 import { createHud } from './ui/hud.js';
 import { createTerrain } from './world/terrain.js';
-import { createBiomeTransition } from './world/biome-transition.js';
+import { createBiomeTransition } from './world/biome-transition.js';\nimport { createWeatherSystem } from './world/weather.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
@@ -46,7 +46,7 @@ renderer.setAnimationLoop(now => {
   const input = readInput(F.gamepad);
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
-  if (input.biomeTransition) biomeTransitions.force();
+  if (input.biomeTransition) biomeTransitions.force();\n  if (input.nextWeather) weather.nextWeather();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
@@ -94,4 +94,4 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
   hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition);
 });
-window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); } };
+window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); } };
