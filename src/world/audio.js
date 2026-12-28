@@ -59,7 +59,7 @@ export function createAudioSystem() {
     param.setTargetAtTime(value, context.currentTime, time);
   };
 
-  function update(car, weatherState, enabled = true) {
+  function update(car, weatherState, enabled = true, weatherEnabled = true) {
     if (disposed || !unlocked) return;
     const active = enabled ? 1 : 0;
     const speed = Math.abs(car.speed);
@@ -85,7 +85,7 @@ export function createAudioSystem() {
       type === 'sandstorm' ? 0.09 : 0;
     const weatherHz = type === 'rain' ? 2300 : type === 'snow' ? 1050 : 420;
     smooth(weather.filter.frequency, weatherHz);
-    smooth(weather.gain.gain, active * weatherGain);
+    smooth(weather.gain.gain, active * (weatherEnabled ? weatherGain : 0));
   }
 
   return {
