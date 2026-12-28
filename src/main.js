@@ -61,7 +61,7 @@ const prevP = new THREE.Vector3(), nowP = new THREE.Vector3(), prevQ = new THREE
 const snap = () => { nowP.copy(car.body.translation()); nowQ.copy(car.body.rotation()); };
 snap(); prevP.copy(nowP); prevQ.copy(nowQ);
 
-let last = performance.now(), acc = 0, simTime = 0, pending = {}, activeBiome = '', running = false, lastSave = 0;
+let last = performance.now(), acc = 0, simTime = 0, pendingReset = false, pendingUp = false, pendingDown = false, activeBiome = '', running = false, lastSave = 0;
 let weatherState = { type:'clear', time:'09:00', headlights:false, gripMultiplier:1, rollingMultiplier:1 };
 const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, near:180, far:720 };
 const environmentScratch = new THREE.Color();
@@ -105,7 +105,8 @@ renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const input = readInput(F.gamepad && settings.gamepad, settings.controls);
   if (running) {
-    for (const k of ['up','down','reset']) pending[k] ||= input[k];
+    pendingReset ||= input.reset; pendingUp ||= input.up; pendingDown ||= input.down;
+    input.reset ||= pendingReset; input.up ||= pendingUp; input.down ||= pendingDown;
     if (input.camera) F.cockpitCamera = !F.cockpitCamera;
     if (input.biomeTransition) biomeTransitions.force();
     if (input.nextWeather) weather.nextWeather();
@@ -114,11 +115,11 @@ renderer.setAnimationLoop(now => {
     while (acc >= C.step) {
       if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
       prevP.copy(nowP); prevQ.copy(nowQ);
-      car.update({ ...input, ...pending }, C.step, terrain);
+      car.update(input, C.step, terrain);
       physics.world.step();
       snap();
       if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
-      pending = {}; acc -= C.step; simTime += C.step;
+      pendingReset = pendingUp = pendingDown = false; acc -= C.step; simTime += C.step;
     }
     const shift=terrain.update(car.body);
     if(shift.x || shift.z) {
