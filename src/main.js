@@ -43,7 +43,7 @@ renderer.setAnimationLoop(now => {
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
-    if (pending.reset) { car.reset(); snap(); }
+    if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
     prevP.copy(nowP); prevQ.copy(nowQ);
     car.update({ ...input, ...pending }, C.step);
     physics.world.step();
