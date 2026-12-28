@@ -116,8 +116,8 @@ export function createTerrain(scene, physics) {
     const broad=noise(x*0.006,z*0.006,cfg.seed+401),detail=noise(x*0.018,z*0.018,cfg.seed+907),frost=noise(x*0.011,z*0.011,cfg.seed+1301);
     const a=surfaceData[surfaceNameFor(from,broad,detail,frost)],b=surfaceData[surfaceNameFor(to,broad,detail,frost)],t=biomeTransition.blend;
     blendedSurface.name=t<0.5?a.name:b.name;
-    blendedSurface.grip=a.grip+(b.grip-a.grip)*t;
-    blendedSurface.rolling=a.rolling+(b.rolling-a.rolling)*t;
+    blendedSurface.grip=(a.grip+(b.grip-a.grip)*t)*weatherGrip;
+    blendedSurface.rolling=(a.rolling+(b.rolling-a.rolling)*t)*weatherRolling;
     const sinkA=a.name==='sand'?0.72:a.name==='mud'?0.62:1;
     const sinkB=b.name==='sand'?0.72:b.name==='mud'?0.62:1;
     blendedSurface.sink=sinkA+(sinkB-sinkA)*t;
