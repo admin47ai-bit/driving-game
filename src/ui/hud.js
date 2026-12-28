@@ -8,7 +8,7 @@ export function createHud() {
        .onFinishChange(() => document.activeElement.blur());   // so Space stays the handbrake
   gui.close();
   let frames = 0, since = performance.now();
-  return { update(car, biomeName, transition) {
+  return { update(car, biomeName, transition, weatherState) {
     frames++;
     const now = performance.now();
     if (now - since > 500) { $('fps').textContent = Math.round(frames * 1000 / (now - since)) + ' FPS'; frames = 0; since = now; }
@@ -18,6 +18,7 @@ export function createHud() {
     $('surface').textContent = car.surface || 'air';
     $('biome').textContent = biomeName || '';
     const progress=$('biome-transition');
-    if(progress) progress.textContent = transition?.active ? `TRANSITION ${transition.fromName.toUpperCase()} → ${transition.toName.toUpperCase()} ${Math.round(transition.blend*100)}%` : `NEXT BIOME IN ${Math.ceil(transition?.remaining ?? 0)}s`; 
+    if(progress) progress.textContent = transition?.active ? `TRANSITION ${transition.fromName.toUpperCase()} → ${transition.toName.toUpperCase()} ${Math.round(transition.blend*100)}%` : `NEXT BIOME IN ${Math.ceil(transition?.remaining ?? 0)}s`;
+    const weather=$('weather'); if(weatherState&&weather) weather.textContent=`${weatherState.time} · ${weatherState.type.toUpperCase()}${weatherState.headlights?' · HEADLIGHTS':''}`; 
   } };
 }
