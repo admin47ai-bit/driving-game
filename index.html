@@ -4,10 +4,10 @@ body{margin:0;overflow:hidden;background:#9fc3df;font-family:system-ui,sans-seri
 canvas{display:block}
 #dash{position:fixed;right:24px;bottom:18px;text-align:right;font-variant-numeric:tabular-nums}
 #speed{font-size:64px;font-weight:700;line-height:1}#gear{font-size:28px}#surface{font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:.12em}#biome{font-size:12px;opacity:.78;text-transform:uppercase;letter-spacing:.1em}
-#fps{position:fixed;left:12px;top:10px}
+#fps{position:fixed;left:12px;top:10px}#weather{position:fixed;left:12px;top:32px;font-size:13px;letter-spacing:.08em;}
 #help{position:fixed;left:12px;bottom:10px;font-size:13px}
 </style>
-<div id="fps"></div><div id="dash"><div id="speed">0</div><div>km/h</div><div id="gear"></div><div id="surface">GRASS</div><div id="biome">GRASSLAND</div><div id="biome-transition">NEXT BIOME IN 720s</div></div>
-<div id="help">WASD or arrows: drive. Space: handbrake. R: reset. C: camera. Q/E: shift (automatic off). B: force biome transition.</div>
+<div id="fps"></div><div id="weather">09:00 · CLEAR</div><div id="dash"><div id="speed">0</div><div>km/h</div><div id="gear"></div><div id="surface">GRASS</div><div id="biome">GRASSLAND</div><div id="biome-transition">NEXT BIOME IN 720s</div></div>
+<div id="help">WASD or arrows: drive. Space: handbrake. R: reset. C: camera. Q/E: shift (automatic off). B: force biome transition. V: cycle weather.</div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","rapier":"./vendor/rapier.mjs","lil-gui":"./vendor/lil-gui.module.min.js"}}</script>
 <script type="module" src="./src/main.js"></script>
