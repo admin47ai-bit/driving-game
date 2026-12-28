@@ -106,7 +106,7 @@ renderer.setAnimationLoop(now => {
   const input = readInput(F.gamepad && settings.gamepad, settings.controls);
   if (running) {
     pendingReset ||= input.reset; pendingUp ||= input.up; pendingDown ||= input.down;
-    input.reset ||= pendingReset; input.up ||= pendingUp; input.down ||= pendingDown;
+    input.reset = pendingReset; input.up = pendingUp; input.down = pendingDown;
     if (input.camera) F.cockpitCamera = !F.cockpitCamera;
     if (input.biomeTransition) biomeTransitions.force();
     if (input.nextWeather) weather.nextWeather();
@@ -119,7 +119,9 @@ renderer.setAnimationLoop(now => {
       physics.world.step();
       snap();
       if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
-      pendingReset = pendingUp = pendingDown = false; acc -= C.step; simTime += C.step;
+      pendingReset = pendingUp = pendingDown = false;
+      input.reset = input.up = input.down = false;
+      acc -= C.step; simTime += C.step;
     }
     const shift=terrain.update(car.body);
     if(shift.x || shift.z) {
