@@ -34,7 +34,7 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     if(biome==='snow'||biome==='mountains') return 2;
     return 1;
   }
-  function nextWeather() {
+  function advanceTime() { phase=(phase+0.25)%1; }\n  function nextWeather() {
     if(blend<1) {current=target;blend=1;}
     target=(target+1)%TYPES.length;blend=0;weatherElapsed=0;
   }
@@ -106,5 +106,5 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
       dayFactor:day,headlights,gripMultiplier:flags.weatherGrip?grip:1,
       rollingMultiplier:flags.weatherGrip?rolling:1,visibility,transition:blend<1};
   }
-  return {update,nextWeather,dispose(){scene.remove(group);geometry.dispose();material.dispose();for(const light of lights){carGroup.remove(light,light.target);}}};
+  return {update,nextWeather,advanceTime,dispose(){scene.remove(group);geometry.dispose();material.dispose();for(const light of lights){carGroup.remove(light,light.target);}}};
 }
