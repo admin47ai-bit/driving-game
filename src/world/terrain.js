@@ -36,6 +36,7 @@ export function createTerrain(scene, physics) {
   const material=new THREE.MeshLambertMaterial({vertexColors:true});
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
   const trailColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,p])=>[name,new THREE.Color(p.trail)]));
+  const colorScratch=new THREE.Color();
   const propGeometries={
     grassland:new THREE.ConeGeometry(1.0,3.8,5),
     desert:new THREE.CylinderGeometry(0.32,0.42,3.2,6),
