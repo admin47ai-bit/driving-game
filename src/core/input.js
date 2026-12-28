@@ -15,7 +15,9 @@ export function readInput(useGamepad, layout = 'wasd') {
   const i = { throttle:k(codes.forward), brake:k(codes.back),
     steer:k(codes.left)-k(codes.right), handbrake:!!k('Space'),
     reset:hit('KeyR'), camera:hit('KeyC'), biomeTransition:hit('KeyB'), nextWeather:hit('KeyV'), advanceTime:hit('KeyT'), up:hit('KeyE'), down:hit('KeyQ') };
-  const p = useGamepad && [...(navigator.getGamepads?.() ?? [])].find(g => g?.mapping === 'standard');
+  const pads = useGamepad ? navigator.getGamepads?.() : null;
+  let p = null;
+  if (pads) for (let n=0;n<pads.length;n++) if (pads[n]?.mapping === 'standard') { p=pads[n]; break; }
   if (p) {
     const x = p.axes[0], b = n => p.buttons[n]?.value ?? 0, edge = n => b(n) > 0.5 && !prev[n];
     if (Math.abs(x) > 0.12) i.steer = -Math.sign(x) * (Math.abs(x) - 0.12) / 0.88;
