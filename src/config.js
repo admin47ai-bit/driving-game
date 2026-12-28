@@ -2,7 +2,7 @@
 export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:true, handbrake:true,
   speedSensitiveSteering:true, weightTransfer:true, airDrag:true, independentSuspension:true,
   gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true,
-  endlessWorld:true, floatingOrigin:true };
+  terrainStreaming:true, floatingOrigin:true };
 export const CONFIG = {
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1,
   terrain: { chunkSize:160, cells:16, loadRadius:2, seed:41721, rebaseDistance:320,
