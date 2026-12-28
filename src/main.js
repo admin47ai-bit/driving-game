@@ -7,7 +7,9 @@ import { updateCamera } from './vehicle/camera.js';
 import { readInput } from './core/input.js';
 import { createHud } from './ui/hud.js';
 import { createTerrain } from './world/terrain.js';
-import { createBiomeTransition } from './world/biome-transition.js';\nimport { createWeatherSystem } from './world/weather.js';
+import { createBiomeTransition } from './world/biome-transition.js';
+import { createWeatherSystem } from './world/weather.js';
+import { createWeatherSystem } from './world/weather.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
@@ -32,6 +34,7 @@ const terrain = createTerrain(scene, physics);
 const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
+const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const hud = createHud();
 
 const prevP = new THREE.Vector3(), nowP = new THREE.Vector3(), prevQ = new THREE.Quaternion(), nowQ = new THREE.Quaternion();
@@ -46,7 +49,9 @@ renderer.setAnimationLoop(now => {
   const input = readInput(F.gamepad);
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
-  if (input.biomeTransition) biomeTransitions.force();\n  if (input.nextWeather) weather.nextWeather();
+  if (input.biomeTransition) biomeTransitions.force();
+  if (input.nextWeather) weather.nextWeather();
+  if (input.nextWeather) weather.nextWeather();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
@@ -89,9 +94,9 @@ renderer.setAnimationLoop(now => {
     hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';
   }
   sun.castShadow = F.shadows;
-  sun.target.position.copy(model.group.position);
-  sun.position.copy(model.group.position).add({ x: 12, y: 25, z: 8 });
+  const weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
+  terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
   renderer.render(scene, camera);
-  hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition);
+  hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition, weatherState);
 });
 window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); } };
