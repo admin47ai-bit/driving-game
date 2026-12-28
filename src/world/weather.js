@@ -34,7 +34,8 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     if(biome==='snow'||biome==='mountains') return 2;
     return 1;
   }
-  function advanceTime() { phase=(phase+0.25)%1; }\n  function nextWeather() {
+  function advanceTime() { phase=(phase+0.25)%1; }
+  function nextWeather() {
     if(blend<1) {current=target;blend=1;}
     target=(target+1)%TYPES.length;blend=0;weatherElapsed=0;
   }
