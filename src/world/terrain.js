@@ -204,13 +204,17 @@ export function createTerrain(scene, physics) {
   function removeChunk(key,chunk) {
     root.remove(chunk.mesh);chunk.geometry.dispose();world.removeCollider(chunk.collider,true);chunks.delete(key);
   }
-  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps;
+  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain;
   function update(body) {
     const pos=body.translation(),worldX=pos.x+origin.x,worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size),centerZ=Math.floor(worldZ/size),radius=cfg.loadRadius;
     if(F.terrainStreaming) {
       for(let z=centerZ-radius;z<=centerZ+radius;z++) for(let x=centerX-radius;x<=centerX+radius;x++) addChunk(x,z);
       for(const [key,chunk] of chunks) if(Math.abs(chunk.cx-centerX)>radius||Math.abs(chunk.cz-centerZ)>radius) removeChunk(key,chunk);
+    }
+    if(biomeTerrainEnabled!==F.biomeTerrain) {
+      biomeTerrainEnabled=F.biomeTerrain;
+      for(const [key,chunk] of [...chunks]) { const {cx,cz}=chunk; removeChunk(key,chunk); addChunk(cx,cz); }
     }
     if(trailEnabled!==F.visibleTrail) {
       trailEnabled=F.visibleTrail;
