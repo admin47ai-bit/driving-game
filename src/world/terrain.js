@@ -102,10 +102,7 @@ export function createTerrain(scene, physics) {
     const center=Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
     return clamp01((cfg.trailWidth-Math.abs(x-center))/Math.max(0.001,cfg.trailWidth));
   }
-  function surfaceNameFor(biome,x,z) {
-    const broad=noise(x*0.006,z*0.006,cfg.seed+401);
-    const detail=noise(x*0.018,z*0.018,cfg.seed+907);
-    const frost=noise(x*0.011,z*0.011,cfg.seed+1301);
+  function surfaceNameFor(biome,broad,detail,frost) {
     if(!F.biomeTerrain) return frost>0.72?'ice':broad<-.34?'sand':broad>.38?'rock':detail>.28?'mud':'grass';
     if(biome==='desert') return broad>0.72?'rock':'sand';
     if(biome==='snow') return frost>0.94?'rock':'ice';
@@ -115,7 +112,8 @@ export function createTerrain(scene, physics) {
   }
   function surfaceAt(x,z) {
     const from=BIOMES[biomeTransition.from].name,to=BIOMES[biomeTransition.to].name;
-    const a=surfaceData[surfaceNameFor(from,x,z)],b=surfaceData[surfaceNameFor(to,x,z)],t=biomeTransition.blend;
+    const broad=noise(x*0.006,z*0.006,cfg.seed+401),detail=noise(x*0.018,z*0.018,cfg.seed+907),frost=noise(x*0.011,z*0.011,cfg.seed+1301);
+    const a=surfaceData[surfaceNameFor(from,broad,detail,frost)],b=surfaceData[surfaceNameFor(to,broad,detail,frost)],t=biomeTransition.blend;
     blendedSurface.name=t<0.5?a.name:b.name;
     blendedSurface.grip=a.grip+(b.grip-a.grip)*t;
     blendedSurface.rolling=a.rolling+(b.rolling-a.rolling)*t;
