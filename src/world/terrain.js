@@ -307,7 +307,7 @@ export function createTerrain(scene, physics) {
     update,updateEffects,surfaceAt,biomeAt,
     setBiomeTransition(state){
       const from=state.from??0,to=state.to??from,blend=state.blend??0;
-      if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.001) return;
+      if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.00001) return;
       biomeTransition.from=from;biomeTransition.to=to;biomeTransition.blend=blend;
       for(const chunk of chunks.values()) recolorChunk(chunk);
     },
