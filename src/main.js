@@ -9,6 +9,7 @@ import { createHud } from './ui/hud.js';
 import { createTerrain } from './world/terrain.js';
 import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
+import { createAudioSystem } from './world/audio.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
@@ -34,6 +35,7 @@ const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
+const audio = createAudioSystem();
 const hud = createHud();
 
 const prevP = new THREE.Vector3(), nowP = new THREE.Vector3(), prevQ = new THREE.Quaternion(), nowQ = new THREE.Quaternion();
@@ -95,7 +97,8 @@ renderer.setAnimationLoop(now => {
   sun.castShadow = F.shadows;
   const weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
   terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
+  audio.update(car,weatherState,F.audioSystem);
   renderer.render(scene, camera);
   hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition, weatherState);
 });
-window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); }, advanceTime() { weather.advanceTime(); } };
+window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); }, advanceTime() { weather.advanceTime(); }, audio };
