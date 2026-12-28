@@ -113,12 +113,13 @@ export function createTerrain(scene, physics) {
     return surfaceData[name];
   }
   function colorFor(biome,surface,x,z) {
-    const palette=BIOME_COLORS[biome.name], base=new THREE.Color(palette[surface.name]||palette.grass);
+    const palette=BIOME_COLORS[biome.name];
+    colorScratch.setHex(palette[surface.name]||palette.grass);
     if(F.visibleTrail) {
       const strength=trailAt(x,z)*cfg.trailStrength;
-      if(strength>0) base.lerp(trailColors[biome.name],strength);
+      if(strength>0) colorScratch.lerp(trailColors[biome.name],strength);
     }
-    return base;
+    return colorScratch;
   }
   scene.add(root);
 
