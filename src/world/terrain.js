@@ -36,7 +36,7 @@ export function createTerrain(scene, physics) {
   const material=new THREE.MeshLambertMaterial({vertexColors:true});
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
   const trailColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,p])=>[name,new THREE.Color(p.trail)]));
-  const colorScratch=new THREE.Color();
+  const colorScratch=new THREE.Color(),trailScratch=new THREE.Color();
   const paletteColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,palette])=>[name,Object.fromEntries(Object.entries(palette).map(([key,hex])=>[key,new THREE.Color(hex)]))]));
   const biomeTransition={from:0,to:0,blend:0};
   const blendedSurface={name:'grass',grip:1,rolling:1,sink:1,travel:0};
@@ -131,7 +131,7 @@ export function createTerrain(scene, physics) {
     colorScratch.lerp(paletteColors[to][surface.name]||paletteColors[to].grass,biomeTransition.blend);
     if(F.visibleTrail) {
       const strength=trailAt(x,z)*cfg.trailStrength;
-      if(strength>0) colorScratch.lerp(trailColors[biomeTransition.blend<0.5?from:to],strength);
+      if(strength>0) { trailScratch.copy(trailColors[from]).lerp(trailColors[to],biomeTransition.blend); colorScratch.lerp(trailScratch,strength); }
     }
     return colorScratch;
   }
