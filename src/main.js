@@ -70,6 +70,7 @@ renderer.setAnimationLoop(now => {
   updateCamera(camera, model.group, F.cockpitCamera, dt);
   const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);
   const transition=biomeTransitions.update(dt,car.speed,F.biomeTransitions);
+  terrain.setBiomeTransition(transition);
   if(F.biomeEnvironment) {
     const from=terrain.biomeAt(transition.from* C.terrain.biomeLength);
     const to=terrain.biomeAt(transition.to* C.terrain.biomeLength);
