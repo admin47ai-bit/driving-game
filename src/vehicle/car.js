@@ -37,6 +37,7 @@ export function createCar({ RAPIER, world }) {
     if (car.gear > 0 && input.brake > 0 && speed < 0.5 && !input.throttle) car.gear = -1;
     if (car.gear < 0 && input.throttle > 0 && speed > -0.5) car.gear = 1;
     if (car.gear < 0) { gas = input.brake; brake = input.throttle; }
+    car.load = gas;
 
     let ratio = (car.gear < 0 ? e.reverse : (!F.engineAndGears ? e.gears[1] : e.gears[car.gear - 1])) * e.final;
     const wheelRpm = Math.abs(speed) / (2*Math.PI*c.wheelRadius) * 60;
