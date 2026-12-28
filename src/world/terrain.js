@@ -39,7 +39,7 @@ export function createTerrain(scene, physics) {
   const colorScratch=new THREE.Color(),trailScratch=new THREE.Color();
   const paletteColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,palette])=>[name,Object.fromEntries(Object.entries(palette).map(([key,hex])=>[key,new THREE.Color(hex)]))]));
   const biomeTransition={from:0,to:0,blend:0};
-  const blendedSurface={name:'grass',grip:1,rolling:1,sink:1,travel:0};
+  const blendedSurface={name:'grass',grip:1,rolling:1,sink:1,travel:0};\n  let weatherGrip=1,weatherRolling=1;
   const propGeometries={
     grassland:new THREE.ConeGeometry(1.0,3.8,5),
     desert:new THREE.CylinderGeometry(0.32,0.42,3.2,6),
@@ -303,7 +303,7 @@ export function createTerrain(scene, physics) {
   const initial={x:0,y:0,z:0};update({translation:()=>initial,setTranslation(){}});
   return {
     update,updateEffects,surfaceAt,biomeAt,
-    setBiomeTransition(state){
+    setWeatherEffect(grip=1,rolling=1){weatherGrip=grip;weatherRolling=rolling;},\n    setBiomeTransition(state){
       const from=state.from??0,to=state.to??from,blend=state.blend??0;
       if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.00001) return;
       biomeTransition.from=from;biomeTransition.to=to;biomeTransition.blend=blend;
