@@ -64,7 +64,7 @@ export function createAudioSystem() {
     const active = enabled ? 1 : 0;
     const speed = Math.abs(car.speed);
     const rpm = Math.max(700, car.rpm || 850);
-    const throttleLoad = clamp01((rpm - 850) / 4200) * 0.28 + 0.06;
+    const throttleLoad = 0.035 + clamp01(car.load ?? 0) * 0.24 + clamp01((rpm - 850) / 5000) * 0.08;
     const engineHz = Math.max(24, Math.min(230, rpm / 30));
     smooth(engine.frequency, engineHz);
     smooth(engineHarmonic.frequency, engineHz * 2);
