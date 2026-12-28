@@ -49,7 +49,8 @@ renderer.setAnimationLoop(now => {
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
   if (input.biomeTransition) biomeTransitions.force();
-  if (input.nextWeather) weather.nextWeather();\n  if (input.advanceTime) weather.advanceTime();
+  if (input.nextWeather) weather.nextWeather();
+  if (input.advanceTime) weather.advanceTime();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
