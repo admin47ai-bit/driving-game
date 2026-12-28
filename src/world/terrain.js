@@ -36,12 +36,13 @@ export function createTerrain(scene, physics) {
     grass:new THREE.Color(0x71805b), sand:new THREE.Color(0xb99b62),
     ice:new THREE.Color(0xa8c6d0), mud:new THREE.Color(0x514536), rock:new THREE.Color(0x77736a)
   };
+  const surfaceData = Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
   function surfaceAt(x,z) {
     const broad=noise(x*0.006,z*0.006,cfg.seed+401);
     const detail=noise(x*0.018,z*0.018,cfg.seed+907);
     const frost=noise(x*0.011,z*0.011,cfg.seed+1301);
-    let name = frost > 0.72 ? 'ice' : broad < -0.34 ? 'sand' : broad > 0.38 ? 'rock' : detail > 0.28 ? 'mud' : 'grass';
-    return { name, ...cfg.surfaces[name] };
+    const name = frost > 0.72 ? 'ice' : broad < -0.34 ? 'sand' : broad > 0.38 ? 'rock' : detail > 0.28 ? 'mud' : 'grass';
+    return surfaceData[name];
   }
   scene.add(root);
 
