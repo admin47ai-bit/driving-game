@@ -41,7 +41,7 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
   function update(dt,biomeName,flags) {
     if(flags.dayNight) phase=(phase+dt/600)%1;
     const angle=phase*Math.PI*2-Math.PI/2,elevation=Math.sin(angle);
-    const day=smooth((elevation+0.13)/0.48);
+    const day=flags.dayNight?smooth((elevation+0.13)/0.48):1;
     const night=1-day;
     if(blend<1) {
       blend=Math.min(1,blend+dt/12);
@@ -70,7 +70,7 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     if(activeType==='rain') material.color.setHex(0xb9d9ed);
     else if(activeType==='snow') material.color.setHex(0xeaf5ff);
     else if(activeType==='sandstorm') material.color.setHex(0xd8b17b);
-    material.opacity=activeType==='clear'?0:0.62;
+    material.opacity=0.62*weatherAmount;
     material.size=activeType==='snow'?0.13:activeType==='sandstorm'?0.09:0.07;
     points.visible=!!flags.weather&&weatherAmount>0.001;
     group.position.copy(carGroup.position);
