@@ -9,7 +9,6 @@ import { createHud } from './ui/hud.js';
 import { createTerrain } from './world/terrain.js';
 import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
-import { createWeatherSystem } from './world/weather.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
@@ -50,7 +49,6 @@ renderer.setAnimationLoop(now => {
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
   if (input.biomeTransition) biomeTransitions.force();
-  if (input.nextWeather) weather.nextWeather();
   if (input.nextWeather) weather.nextWeather();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
