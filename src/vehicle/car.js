@@ -34,6 +34,7 @@ export function createCar({ RAPIER, world }) {
 
     // S brakes while rolling forward and becomes the reverse accelerator once stopped (W mirrors it)
     let gas = input.throttle, brake = input.brake;
+    car.load = gas;
     if (car.gear > 0 && input.brake > 0 && speed < 0.5 && !input.throttle) car.gear = -1;
     if (car.gear < 0 && input.throttle > 0 && speed > -0.5) car.gear = 1;
     if (car.gear < 0) { gas = input.brake; brake = input.throttle; }
