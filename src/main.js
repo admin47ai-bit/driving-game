@@ -40,6 +40,7 @@ snap(); prevP.copy(nowP); prevQ.copy(nowQ);
 
 let last = performance.now(), acc = 0, simTime = 0, pending = {}, activeBiome = '';
 const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, near:180, far:720 };
+const environmentScratch = new THREE.Color();
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const input = readInput(F.gamepad);
@@ -75,13 +76,13 @@ renderer.setAnimationLoop(now => {
     const from=terrain.biomeAt(transition.from* C.terrain.biomeLength);
     const to=terrain.biomeAt(transition.to* C.terrain.biomeLength);
     const t=transition.blend;
-    scene.background.setHex(from.sky).lerp(new THREE.Color(to.sky),t);
-    scene.fog.color.setHex(from.fog).lerp(new THREE.Color(to.fog),t);
+    scene.background.setHex(from.sky); environmentScratch.setHex(to.sky); scene.background.lerp(environmentScratch,t);
+    scene.fog.color.setHex(from.fog); environmentScratch.setHex(to.fog); scene.fog.color.lerp(environmentScratch,t);
     scene.fog.near=THREE.MathUtils.lerp(from.fogNear,to.fogNear,t);
     scene.fog.far=THREE.MathUtils.lerp(from.fogFar,to.fogFar,t);
-    hemi.color.setHex(from.hemi).lerp(new THREE.Color(to.hemi),t);
-    hemi.groundColor.setHex(from.ground).lerp(new THREE.Color(to.ground),t);
-    sun.color.setHex(from.sun).lerp(new THREE.Color(to.sun),t);
+    hemi.color.setHex(from.hemi); environmentScratch.setHex(to.hemi); hemi.color.lerp(environmentScratch,t);
+    hemi.groundColor.setHex(from.ground); environmentScratch.setHex(to.ground); hemi.groundColor.lerp(environmentScratch,t);
+    sun.color.setHex(from.sun); environmentScratch.setHex(to.sun); sun.color.lerp(environmentScratch,t);
     activeBiome=transition.active?transition.toName:transition.currentName;
   } else if(activeBiome!=='default') {
     scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;
