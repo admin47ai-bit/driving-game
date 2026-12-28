@@ -14,7 +14,10 @@ function noise(x, z, seed) {
 }
 function heightAt(x,z) {
   const seed=C.terrain.seed;
-  return C.terrain.hillAmplitude * (0.72*noise(x*0.004,z*0.004,seed)+0.28*noise(x*0.012,z*0.012,seed+91));
+  const shape = (x,z) => 0.62*noise(x*0.0045,z*0.0045,seed)
+    + 0.28*noise(x*0.013,z*0.013,seed+91)
+    + 0.10*noise(x*0.032,z*0.032,seed+173);
+  return C.terrain.hillAmplitude * (shape(x,z)-shape(0,0));
 }
 function trailAt(x,z) {
   const center=Math.sin(z*0.0032)*22 + Math.sin(z*0.0011)*11;
@@ -88,7 +91,7 @@ export function createTerrain(scene, physics) {
   }
   // Start with the surrounding 5x5 area before the first rendered frame.
   const initial={x:0,y:0,z:0}; update({translation:()=>initial,setTranslation(){}});
-  return {update, get origin(){return {...origin};}, get chunkCount(){return chunks.size;}, dispose(){
+  return {update, heightAt(x,z){return heightAt(x+origin.x,z+origin.z);}, get origin(){return {...origin};}, get chunkCount(){return chunks.size;}, dispose(){
     for(const [key,chunk] of chunks) removeChunk(key,chunk);
     scene.remove(root); material.dispose();
   }};
