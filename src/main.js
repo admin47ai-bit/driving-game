@@ -7,6 +7,7 @@ import { updateCamera } from './vehicle/camera.js';
 import { readInput } from './core/input.js';
 import { createHud } from './ui/hud.js';
 import { createTerrain } from './world/terrain.js';
+import { createBiomeTransition } from './world/biome-transition.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
@@ -28,6 +29,7 @@ scene.add(sun, sun.target);
 
 const physics = await createWorld();
 const terrain = createTerrain(scene, physics);
+const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
 const hud = createHud();
@@ -43,6 +45,7 @@ renderer.setAnimationLoop(now => {
   const input = readInput(F.gamepad);
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
+  if (input.biomeTransition) biomeTransitions.force();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
@@ -66,10 +69,20 @@ renderer.setAnimationLoop(now => {
   model.outside.visible = !F.cockpitCamera; model.inside.visible = F.cockpitCamera;
   updateCamera(camera, model.group, F.cockpitCamera, dt);
   const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);
-  if(F.biomeEnvironment && activeBiome!==biome.name) {
-    scene.background.setHex(biome.sky); scene.fog.color.setHex(biome.fog); scene.fog.near=biome.fogNear; scene.fog.far=biome.fogFar;
-    hemi.color.setHex(biome.hemi); hemi.groundColor.setHex(biome.ground); sun.color.setHex(biome.sun); activeBiome=biome.name;
-  } else if(!F.biomeEnvironment && activeBiome!=='default') {
+  const transition=biomeTransitions.update(dt,car.speed,F.biomeTransitions);
+  if(F.biomeEnvironment) {
+    const from=terrain.biomeAt(transition.from* C.terrain.biomeLength);
+    const to=terrain.biomeAt(transition.to* C.terrain.biomeLength);
+    const t=transition.blend;
+    scene.background.setHex(from.sky).lerp(new THREE.Color(to.sky),t);
+    scene.fog.color.setHex(from.fog).lerp(new THREE.Color(to.fog),t);
+    scene.fog.near=THREE.MathUtils.lerp(from.fogNear,to.fogNear,t);
+    scene.fog.far=THREE.MathUtils.lerp(from.fogFar,to.fogFar,t);
+    hemi.color.setHex(from.hemi).lerp(new THREE.Color(to.hemi),t);
+    hemi.groundColor.setHex(from.ground).lerp(new THREE.Color(to.ground),t);
+    sun.color.setHex(from.sun).lerp(new THREE.Color(to.sun),t);
+    activeBiome=transition.active?transition.toName:transition.currentName;
+  } else if(activeBiome!=='default') {
     scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;
     hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';
   }
@@ -77,6 +90,6 @@ renderer.setAnimationLoop(now => {
   sun.target.position.copy(model.group.position);
   sun.position.copy(model.group.position).add({ x: 12, y: 25, z: 8 });
   renderer.render(scene, camera);
-  hud.update(car, F.biomeEnvironment ? biome.label : 'Default');
+  hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition);
 });
-window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; } };
+window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); } };
