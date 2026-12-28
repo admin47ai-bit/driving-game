@@ -83,7 +83,7 @@ export function createTerrain(scene, physics) {
     const shape=(x,z)=>0.62*noise(x*0.0045,z*0.0045,seed)
       +0.28*noise(x*0.013,z*0.013,seed+91)+0.10*noise(x*0.032,z*0.032,seed+173);
     const base=cfg.hillAmplitude*(shape(x,z)-shape(0,0));
-    const weights=biomeWeights(z);
+    const weights=F.biomeTerrain?biomeWeights(z):[];
     let dunes=0,forestRoll=0,mountain=0;
     for(const [index,w] of weights) {
       const name=BIOMES[index].name;
