@@ -11,10 +11,25 @@ import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
 
+const SAVE_KEY = 'endless-drive-save-v1';
+let stored = {};
+try { stored = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch {}
+const settings = {
+  quality: ['low','medium','high'].includes(stored.settings?.quality) ? stored.settings.quality : 'medium',
+  units: stored.settings?.units === 'mph' ? 'mph' : 'kmh',
+  controls: stored.settings?.controls === 'arrows' ? 'arrows' : 'wasd',
+  gamepad: stored.settings?.gamepad !== false,
+  autosave: stored.settings?.autosave !== false
+};
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, C.maxPixelRatio));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+const qualityScale = { low:0.75, medium:1, high:1.5 };
+function applyQuality() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, qualityScale[settings.quality]));
+  renderer.shadowMap.enabled = settings.quality !== 'low';
+  F.shadows = settings.quality !== 'low';
+  renderer.setSize(innerWidth, innerHeight);
+}
+applyQuality();
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc3df);
@@ -38,67 +53,115 @@ const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
 
+if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
+  car.body.setTranslation({ x:stored.x, y:terrain.heightAt(stored.x,stored.z)+0.9, z:stored.z }, true);
+  car.body.setRotation({ x:0, y:Math.sin(stored.yaw/2), z:0, w:Math.cos(stored.yaw/2) }, true);
+}
 const prevP = new THREE.Vector3(), nowP = new THREE.Vector3(), prevQ = new THREE.Quaternion(), nowQ = new THREE.Quaternion();
 const snap = () => { nowP.copy(car.body.translation()); nowQ.copy(car.body.rotation()); };
 snap(); prevP.copy(nowP); prevQ.copy(nowQ);
 
-let last = performance.now(), acc = 0, simTime = 0, pending = {}, activeBiome = '';
+let last = performance.now(), acc = 0, simTime = 0, pending = {}, activeBiome = '', running = false, lastSave = 0;
+let weatherState = { type:'clear', time:'09:00', headlights:false, gripMultiplier:1, rollingMultiplier:1 };
 const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, near:180, far:720 };
 const environmentScratch = new THREE.Color();
+const $ = id => document.getElementById(id);
+function persistSettings() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...stored, settings })); } catch {}
+}
+function saveProgress() {
+  if (!settings.autosave) return;
+  const p=car.body.translation(), q=car.body.rotation(), f={x:2*(q.x*q.z+q.w*q.y),z:1-2*(q.x*q.x+q.y*q.y)};
+  const origin=terrain.origin;
+  const yaw=Math.atan2(f.x,f.z);
+  stored={x:p.x+origin.x,z:p.z+origin.z,yaw,settings};
+  try { localStorage.setItem(SAVE_KEY,JSON.stringify(stored)); } catch {}
+}
+function setRunning(value) {
+  running=!!value;
+  $('start-screen').classList.toggle('hidden',running);
+  $('start-button').textContent=running?'Resume Driving':'Start Driving';
+  $('pause-button').textContent=running?'Pause':'Resume';
+  if (!running) saveProgress();
+}
+$('start-button').addEventListener('click',()=>setRunning(true));
+$('pause-button').addEventListener('click',()=>setRunning(!running));
+$('settings-button').addEventListener('click',()=>$('settings-panel').classList.toggle('hidden'));
+$('close-settings').addEventListener('click',()=>$('settings-panel').classList.add('hidden'));
+$('quality').value=settings.quality;
+$('units').value=settings.units;
+$('controls').value=settings.controls;
+$('gamepad').checked=settings.gamepad;
+$('autosave').checked=settings.autosave;
+$('quality').addEventListener('change',e=>{settings.quality=e.target.value;applyQuality();persistSettings();});
+$('units').addEventListener('change',e=>{settings.units=e.target.value;persistSettings();});
+$('controls').addEventListener('change',e=>{settings.controls=e.target.value;persistSettings();});
+$('gamepad').addEventListener('change',e=>{settings.gamepad=e.target.checked;persistSettings();});
+$('autosave').addEventListener('change',e=>{settings.autosave=e.target.checked;persistSettings();if(settings.autosave)saveProgress();});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){e.preventDefault();setRunning(!running);}});
+addEventListener('pagehide',saveProgress);
+
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  const input = readInput(F.gamepad);
-  for (const k of ['up','down','reset']) pending[k] ||= input[k];
-  if (input.camera) F.cockpitCamera = !F.cockpitCamera;
-  if (input.biomeTransition) biomeTransitions.force();
-  if (input.nextWeather) weather.nextWeather();
-  if (input.advanceTime) weather.advanceTime();
-  acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
-  while (acc >= C.step) {
-    if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
-    prevP.copy(nowP); prevQ.copy(nowQ);
-    car.update({ ...input, ...pending }, C.step, terrain);
-    physics.world.step();
-    snap();
-    if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
-    pending = {}; acc -= C.step; simTime += C.step;
-  }
-  const shift=terrain.update(car.body);
-  if(shift.x || shift.z) {
-    prevP.x-=shift.x; prevP.z-=shift.z;
-    nowP.x-=shift.x; nowP.z-=shift.z;
-  }
-  model.group.position.lerpVectors(prevP, nowP, acc / C.step);
-  model.group.quaternion.slerpQuaternions(prevQ, nowQ, acc / C.step);
-  model.update(car);
-  if (F.surfaceEffects) terrain.updateEffects(car.body, car.speed, dt);
-  model.group.visible = F.carModel || F.cockpitCamera;
-  model.outside.visible = !F.cockpitCamera; model.inside.visible = F.cockpitCamera;
-  updateCamera(camera, model.group, F.cockpitCamera, dt);
-  const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);
-  const transition=biomeTransitions.update(dt,car.speed,F.biomeTransitions);
-  terrain.setBiomeTransition(transition);
-  if(F.biomeEnvironment) {
-    const from=terrain.biomeAt(transition.from* C.terrain.biomeLength);
-    const to=terrain.biomeAt(transition.to* C.terrain.biomeLength);
-    const t=transition.blend;
-    scene.background.setHex(from.sky); environmentScratch.setHex(to.sky); scene.background.lerp(environmentScratch,t);
-    scene.fog.color.setHex(from.fog); environmentScratch.setHex(to.fog); scene.fog.color.lerp(environmentScratch,t);
-    scene.fog.near=THREE.MathUtils.lerp(from.fogNear,to.fogNear,t);
-    scene.fog.far=THREE.MathUtils.lerp(from.fogFar,to.fogFar,t);
-    hemi.color.setHex(from.hemi); environmentScratch.setHex(to.hemi); hemi.color.lerp(environmentScratch,t);
-    hemi.groundColor.setHex(from.ground); environmentScratch.setHex(to.ground); hemi.groundColor.lerp(environmentScratch,t);
-    sun.color.setHex(from.sun); environmentScratch.setHex(to.sun); sun.color.lerp(environmentScratch,t);
-    activeBiome=transition.active?transition.toName:transition.currentName;
+  const input = readInput(F.gamepad && settings.gamepad, settings.controls);
+  if (running) {
+    for (const k of ['up','down','reset']) pending[k] ||= input[k];
+    if (input.camera) F.cockpitCamera = !F.cockpitCamera;
+    if (input.biomeTransition) biomeTransitions.force();
+    if (input.nextWeather) weather.nextWeather();
+    if (input.advanceTime) weather.advanceTime();
+    acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
+    while (acc >= C.step) {
+      if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
+      prevP.copy(nowP); prevQ.copy(nowQ);
+      car.update({ ...input, ...pending }, C.step, terrain);
+      physics.world.step();
+      snap();
+      if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
+      pending = {}; acc -= C.step; simTime += C.step;
+    }
+    const shift=terrain.update(car.body);
+    if(shift.x || shift.z) {
+      prevP.x-=shift.x; prevP.z-=shift.z;
+      nowP.x-=shift.x; nowP.z-=shift.z;
+    }
+    const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);
+    const transition=biomeTransitions.update(dt,car.speed,F.biomeTransitions);
+    terrain.setBiomeTransition(transition);
+    if(F.biomeEnvironment) {
+      const from=terrain.biomeAt(transition.from*C.terrain.biomeLength);
+      const to=terrain.biomeAt(transition.to*C.terrain.biomeLength);
+      const t=transition.blend;
+      scene.background.setHex(from.sky); environmentScratch.setHex(to.sky); scene.background.lerp(environmentScratch,t);
+      scene.fog.color.setHex(from.fog); environmentScratch.setHex(to.fog); scene.fog.color.lerp(environmentScratch,t);
+      scene.fog.near=THREE.MathUtils.lerp(from.fogNear,to.fogNear,t);
+      scene.fog.far=THREE.MathUtils.lerp(from.fogFar,to.fogFar,t);
+      hemi.color.setHex(from.hemi); environmentScratch.setHex(to.hemi); hemi.color.lerp(environmentScratch,t);
+      hemi.groundColor.setHex(from.ground); environmentScratch.setHex(to.ground); hemi.groundColor.lerp(environmentScratch,t);
+      sun.color.setHex(from.sun); environmentScratch.setHex(to.sun); sun.color.lerp(environmentScratch,t);
+      activeBiome=transition.active?transition.toName:transition.currentName;
+    } else {
+      scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;
+      hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';
+    }
+    sun.castShadow = F.shadows && settings.quality !== 'low';
+    weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
+    terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
+    if (F.surfaceEffects) terrain.updateEffects(car.body,car.speed,dt);
+    if (settings.autosave && now-lastSave>5000) { saveProgress(); lastSave=now; }
+    const transitionState=transition;
+    model.group.position.lerpVectors(prevP,nowP,acc/C.step);
+    model.group.quaternion.slerpQuaternions(prevQ,nowQ,acc/C.step);
+    model.update(car);
+    model.group.visible=F.carModel||F.cockpitCamera;
+    model.outside.visible=!F.cockpitCamera; model.inside.visible=F.cockpitCamera;
+    updateCamera(camera,model.group,F.cockpitCamera,dt);
+    audio.update(car,weatherState,F.audioSystem,F.weatherEffects);
+    hud.update(car,F.biomeEnvironment?activeBiome:'Default',transitionState,weatherState,settings.units);
   } else {
-    scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;
-    hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';
+    audio.update(car,weatherState,false,false);
+    hud.update(car,activeBiome||'Grassland',null,weatherState,settings.units);
   }
-  sun.castShadow = F.shadows;
-  const weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
-  terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
-  audio.update(car,weatherState,F.audioSystem,F.weatherEffects);
-  renderer.render(scene, camera);
-  hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition, weatherState);
+  renderer.render(scene,camera);
 });
-window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); }, advanceTime() { weather.advanceTime(); }, audio };
+window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio };
