@@ -11,7 +11,7 @@ export function readInput(useGamepad) {
   const k = (...c) => c.some(x => keys.has(x)) ? 1 : 0, hit = c => pressed.has(c);
   const i = { throttle: k('KeyW','ArrowUp'), brake: k('KeyS','ArrowDown'),
     steer: k('KeyA','ArrowLeft') - k('KeyD','ArrowRight'), handbrake: !!k('Space'),
-    reset: hit('KeyR'), camera: hit('KeyC'), biomeTransition: hit('KeyB'), up: hit('KeyE'), down: hit('KeyQ') };
+    reset: hit('KeyR'), camera: hit('KeyC'), biomeTransition: hit('KeyB'), nextWeather: hit('KeyV'), up: hit('KeyE'), down: hit('KeyQ') };
   const p = useGamepad && [...(navigator.getGamepads?.() ?? [])].find(g => g?.mapping === 'standard');
   if (p) {
     const x = p.axes[0], b = n => p.buttons[n]?.value ?? 0, edge = n => b(n) > 0.5 && !prev[n];
