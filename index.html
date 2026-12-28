@@ -1,13 +1,32 @@
-<!doctype html><meta charset="utf-8"><title>Endless drive</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d2b3a%22/%3E%3Cpath d=%22M10 43 21 19h8l-6 14h18l-6-14h8l11 24h-9l-3-7H21l-3 7z%22 fill=%22%23e67e22%22/%3E%3C/svg%3E">
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Endless Drive</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d2b3a%22/%3E%3Cpath d=%22M10 43 21 19h8l-6 14h18l-6-14h8l11 24h-9l-3-7H21l-3 7z%22 fill=%22%23e67e22%22/%3E%3C/svg%3E">
 <style>
-body{margin:0;overflow:hidden;background:#9fc3df;font-family:system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
-canvas{display:block}
-#dash{position:fixed;right:24px;bottom:18px;text-align:right;font-variant-numeric:tabular-nums}
-#speed{font-size:64px;font-weight:700;line-height:1}#gear{font-size:28px}#surface{font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:.12em}#biome{font-size:12px;opacity:.78;text-transform:uppercase;letter-spacing:.1em}
-#fps{position:fixed;left:12px;top:10px}#weather{position:fixed;left:12px;top:32px;font-size:13px;letter-spacing:.08em;}
-#help{position:fixed;left:12px;bottom:10px;font-size:13px}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9fc3df;font-family:system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000}canvas{display:block}
+#dash{position:fixed;right:24px;bottom:18px;text-align:right;font-variant-numeric:tabular-nums}#speed{font-size:64px;font-weight:700;line-height:1}#gear{font-size:28px}#surface{font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:.12em}#biome{font-size:12px;opacity:.78;text-transform:uppercase;letter-spacing:.1em}
+#fps{position:fixed;left:12px;top:10px}#weather{position:fixed;left:12px;top:32px;font-size:13px;letter-spacing:.08em}#help{position:fixed;left:12px;bottom:10px;font-size:13px;max-width:70vw}
+button,select{font:inherit;color:#f7f8fb;background:#1d2b3a;border:1px solid #ffffff55;border-radius:8px;padding:10px 14px;cursor:pointer}button:hover{background:#30465d}
+#top-controls{position:fixed;right:14px;top:14px;display:flex;gap:8px}#start-screen{position:fixed;inset:0;display:grid;place-items:center;background:#101a28a8;backdrop-filter:blur(5px);z-index:5}#start-screen.hidden,#settings-panel.hidden{display:none}
+.panel{width:min(420px,calc(100vw - 32px));padding:26px;border:1px solid #ffffff55;border-radius:16px;background:#172536ed;box-shadow:0 18px 60px #0008;text-shadow:none}.panel h1,.panel h2{margin:0 0 8px}.panel p{color:#d5dfeb;line-height:1.5}.panel button.primary{width:100%;margin-top:14px;background:#e67e22;border:0;color:#fff;font-weight:700}
+#settings-panel{position:fixed;right:14px;top:62px;z-index:6;width:min(340px,calc(100vw - 28px));padding:18px;border:1px solid #ffffff55;border-radius:14px;background:#172536ed;box-shadow:0 12px 40px #0008;text-shadow:none}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;color:#eef3f8}.setting select{max-width:160px}.setting input{accent-color:#e67e22;width:18px;height:18px}
+#settings-panel h2{margin:0 0 10px;font-size:19px}#close-settings{width:100%;margin-top:8px}
+@media(max-width:600px){#speed{font-size:48px}#help{max-width:95vw;font-size:11px}#dash{right:12px;bottom:48px}}
 </style>
-<div id="fps"></div><div id="weather">09:00 · CLEAR</div><div id="dash"><div id="speed">0</div><div>km/h</div><div id="gear"></div><div id="surface">GRASS</div><div id="biome">GRASSLAND</div><div id="biome-transition">NEXT BIOME IN 720s</div></div>
-<div id="help">WASD or arrows: drive. Space: handbrake. R: reset. C: camera. Q/E: shift (automatic off). B: force biome transition. V: cycle weather. T: advance time 6 hours.</div>
+<div id="fps">60 FPS</div><div id="weather">09:00 · CLEAR</div>
+<div id="top-controls"><button id="pause-button">Resume</button><button id="settings-button">Settings</button></div>
+<div id="dash"><div id="speed">0</div><div id="speed-unit">km/h</div><div id="gear"></div><div id="surface">GRASS</div><div id="biome">GRASSLAND</div><div id="biome-transition"></div></div>
+<div id="help">WASD: drive · Space: handbrake · R: reset · C: camera · Q/E: shift · B: biome transition · V: weather · T: advance time · Esc: pause</div>
+<div id="start-screen"><div class="panel"><h1>Endless Drive</h1><p id="start-description">Ready when you are. Your driving position is saved automatically on this device.</p><button class="primary" id="start-button">Start Driving</button></div></div>
+<div id="settings-panel" class="hidden"><h2>Game Settings</h2>
+  <label class="setting">Graphics quality<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+  <label class="setting">Speed units<select id="units"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
+  <label class="setting">Keyboard layout<select id="controls"><option value="wasd">WASD</option><option value="arrows">Arrow keys</option></select></label>
+  <label class="setting">Enable gamepad<input type="checkbox" id="gamepad"></label>
+  <label class="setting">Auto-save progress<input type="checkbox" id="autosave"></label>
+  <button id="close-settings">Close</button>
+</div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","rapier":"./vendor/rapier.mjs","lil-gui":"./vendor/lil-gui.module.min.js"}}</script>
 <script type="module" src="./src/main.js"></script>
