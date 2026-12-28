@@ -18,6 +18,7 @@ export function createHud() {
     $('surface').textContent = car.surface || 'air';
     $('biome').textContent = biomeName || '';
     const progress=$('biome-transition');
-    if(progress) progress.textContent = transition?.active ? `TRANSITION ${transition.fromName.toUpperCase()} → ${transition.toName.toUpperCase()} ${Math.round(transition.blend*100)}%` : `NEXT BIOME IN ${Math.ceil(transition?.remaining ?? 0)}s`;\n    const weather=$('weather'); if(weatherState&&weather) weather.textContent=`${weatherState.time} · ${weatherState.type.toUpperCase()}${weatherState.headlights?' · HEADLIGHTS':''}`; 
+    if(progress) progress.textContent = transition?.active ? `TRANSITION ${transition.fromName.toUpperCase()} → ${transition.toName.toUpperCase()} ${Math.round(transition.blend*100)}%` : `NEXT BIOME IN ${Math.ceil(transition?.remaining ?? 0)}s`;
+    const weather=$('weather'); if(weatherState&&weather) weather.textContent=`${weatherState.time} · ${weatherState.type.toUpperCase()}${weatherState.headlights?' · HEADLIGHTS':''}`; 
   } };
 }
