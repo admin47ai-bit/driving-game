@@ -49,7 +49,7 @@ renderer.setAnimationLoop(now => {
   for (const k of ['up','down','reset']) pending[k] ||= input[k];
   if (input.camera) F.cockpitCamera = !F.cockpitCamera;
   if (input.biomeTransition) biomeTransitions.force();
-  if (input.nextWeather) weather.nextWeather();
+  if (input.nextWeather) weather.nextWeather();\n  if (input.advanceTime) weather.advanceTime();
   acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
   while (acc >= C.step) {
     if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
@@ -97,4 +97,4 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
   hud.update(car, F.biomeEnvironment ? activeBiome : 'Default', transition, weatherState);
 });
-window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); } };
+window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; }, get biomeTransition() { return biomeTransitions.state; }, forceBiomeTransition() { return biomeTransitions.force(); }, nextWeather() { weather.nextWeather(); }, advanceTime() { weather.advanceTime(); } };
