@@ -26,19 +26,21 @@ export function createTerrain(scene, physics) {
   const chunks=new Map(), root=new THREE.Group();
   const origin={x:0,z:0};
   const material=new THREE.MeshLambertMaterial({vertexColors:true});
+  const baseColor=new THREE.Color(0x71805b), trailColor=new THREE.Color(0x6b654d);
   scene.add(root);
 
   function addChunk(cx,cz) {
     const key=cx+','+cz;
     if(chunks.has(key)) return;
     const wx=cx*size, wz=cz*size, vertices=new Float32Array(side*side*3), colors=new Float32Array(side*side*3);
-    const indices=new Uint32Array(cells*cells*6), base=new THREE.Color(0x71805b), path=new THREE.Color(0x6b654d);
+    const indices=new Uint32Array(cells*cells*6);
     let v=0, col=0;
     for(let iz=0;iz<side;iz++) for(let ix=0;ix<side;ix++) {
       const x=wx+ix*size/cells, z=wz+iz*size/cells, y=heightAt(x,z), trail=trailAt(x,z)*cfg.trailStrength;
       vertices[v++]=ix*size/cells; vertices[v++]=y; vertices[v++]=iz*size/cells;
-      const shade=base.clone().lerp(path,trail);
-      colors[col++]=shade.r; colors[col++]=shade.g; colors[col++]=shade.b;
+      colors[col++]=baseColor.r+(trailColor.r-baseColor.r)*trail;
+      colors[col++]=baseColor.g+(trailColor.g-baseColor.g)*trail;
+      colors[col++]=baseColor.b+(trailColor.b-baseColor.b)*trail;
     }
     let p=0;
     for(let iz=0;iz<cells;iz++) for(let ix=0;ix<cells;ix++) {
@@ -62,10 +64,12 @@ export function createTerrain(scene, physics) {
   function update(body) {
     const pos=body.translation(), worldX=pos.x+origin.x, worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size), centerZ=Math.floor(worldZ/size), radius=cfg.loadRadius;
-    for(let z=centerZ-radius;z<=centerZ+radius;z++)
-      for(let x=centerX-radius;x<=centerX+radius;x++) addChunk(x,z);
-    for(const [key,chunk] of chunks)
-      if(Math.abs(chunk.cx-centerX)>radius || Math.abs(chunk.cz-centerZ)>radius) removeChunk(key,chunk);
+    if(F.terrainStreaming) {
+      for(let z=centerZ-radius;z<=centerZ+radius;z++)
+        for(let x=centerX-radius;x<=centerX+radius;x++) addChunk(x,z);
+      for(const [key,chunk] of chunks)
+        if(Math.abs(chunk.cx-centerX)>radius || Math.abs(chunk.cz-centerZ)>radius) removeChunk(key,chunk);
+    }
 
     let sx=0,sz=0;
     if(F.floatingOrigin && (Math.abs(pos.x)>cfg.rebaseDistance || Math.abs(pos.z)>cfg.rebaseDistance)) {
