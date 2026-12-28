@@ -22,8 +22,9 @@ export function createBiomeTransition({ interval=720, duration=90, startIndex=0 
       return this.state;
     },
     get state() {
-      return { current, from, to, blend:active?smooth(blend):0, active, elapsed, remaining:Math.max(0,interval-elapsed),
-        fromName:BIOME_NAMES[from], toName:BIOME_NAMES[to], currentName:BIOME_NAMES[current] };
+      const displayFrom=active?from:current, displayTo=active?to:current;
+      return { current, from:displayFrom, to:displayTo, blend:active?smooth(blend):0, active, elapsed, remaining:Math.max(0,interval-elapsed),
+        fromName:BIOME_NAMES[displayFrom], toName:BIOME_NAMES[displayTo], currentName:BIOME_NAMES[current] };
     }
   };
 }
