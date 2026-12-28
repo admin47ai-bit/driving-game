@@ -113,12 +113,12 @@ renderer.setAnimationLoop(now => {
     if (input.advanceTime) weather.advanceTime();
     acc = Math.min(acc + dt, C.step * C.maxStepsPerFrame);
     while (acc >= C.step) {
-      if (pending.reset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
+      if (pendingReset) { const p=car.body.translation(); car.reset(terrain.heightAt(p.x,p.z)); snap(); }
       prevP.copy(nowP); prevQ.copy(nowQ);
       car.update(input, C.step, terrain);
       physics.world.step();
       snap();
-      if (pending.reset) { prevP.copy(nowP); prevQ.copy(nowQ); }
+      if (pendingReset) { prevP.copy(nowP); prevQ.copy(nowQ); }
       pendingReset = pendingUp = pendingDown = false;
       input.reset = input.up = input.down = false;
       acc -= C.step; simTime += C.step;
