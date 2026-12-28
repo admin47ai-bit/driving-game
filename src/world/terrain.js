@@ -94,6 +94,7 @@ export function createTerrain(scene, physics) {
         body.setTranslation({x:pos.x-sx,y:pos.y,z:pos.z-sz},true);
         for(let i=0;i<particleCount;i++){particlePositions[i*3]-=sx;particlePositions[i*3+2]-=sz;}
         for(let i=0;i<trackCount;i++){trackPositions[i*3]-=sx;trackPositions[i*3+2]-=sz;}
+        if(lastTrack.valid){lastTrack.x-=sx;lastTrack.z-=sz;}
         particleGeometry.attributes.position.needsUpdate=true; trackGeometry.attributes.position.needsUpdate=true;
         for(const chunk of chunks.values()) {
           chunk.mesh.position.x-=sx; chunk.mesh.position.z-=sz;
@@ -106,12 +107,14 @@ export function createTerrain(scene, physics) {
   }
   // Bounded, reusable particle pool for loose-surface tire spray.
   const particleCount=240, particlePositions=new Float32Array(particleCount*3), particleLife=new Float32Array(particleCount);
+  for(let i=0;i<particleCount;i++) particlePositions[i*3+1]=-1000;
   const particleVelocity=Array.from({length:particleCount},()=>({x:0,y:0,z:0}));
   const particleGeometry=new THREE.BufferGeometry();
   particleGeometry.setAttribute('position',new THREE.BufferAttribute(particlePositions,3).setUsage(THREE.DynamicDrawUsage));
   const particleMaterial=new THREE.PointsMaterial({color:0xc5ad82,size:0.16,transparent:true,opacity:0.58,depthWrite:false,sizeAttenuation:true});
   const particles=new THREE.Points(particleGeometry,particleMaterial); particles.frustumCulled=false; scene.add(particles);
   const trackCount=1800, trackPositions=new Float32Array(trackCount*3), trackGeometry=new THREE.BufferGeometry();
+  for(let i=0;i<trackCount;i++) trackPositions[i*3+1]=-1000;
   trackGeometry.setAttribute('position',new THREE.BufferAttribute(trackPositions,3).setUsage(THREE.DynamicDrawUsage));
   const trackMaterial=new THREE.PointsMaterial({color:0x40372c,size:0.19,transparent:true,opacity:0.42,depthWrite:false,sizeAttenuation:true});
   const tracks=new THREE.Points(trackGeometry,trackMaterial); tracks.frustumCulled=false; scene.add(tracks);
