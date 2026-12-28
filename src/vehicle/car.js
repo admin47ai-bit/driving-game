@@ -83,11 +83,11 @@ export function createCar({ RAPIER, world }) {
       ctl.setWheelFrictionSlip(i, C.terrain.grip * (surface?.grip ?? 1) * (rear && hand ? C.tyre.handbrakeRearGrip : 1));
       ctl.setWheelSideFrictionStiffness(i, C.tyre.sideStiffness * (rear && hand ? C.tyre.handbrakeRearSide : 1));
       const k = F.independentSuspension ? 1 : s.rigidStiffness / s.stiffness;
-      const sink = surface?.name === 'sand' ? 0.72 : surface?.name === 'mud' ? 0.62 : 1;
+      const sink = surface?.sink ?? (surface?.name === 'sand' ? 0.72 : surface?.name === 'mud' ? 0.62 : 1);
       ctl.setWheelSuspensionStiffness(i, s.stiffness * k * sink);
       ctl.setWheelSuspensionCompression(i, s.compression * Math.sqrt(k));
       ctl.setWheelSuspensionRelaxation(i, s.relaxation * Math.sqrt(k));
-      ctl.setWheelMaxSuspensionTravel(i, s.travel + (surface?.name === 'sand' ? 0.08 : surface?.name === 'mud' ? 0.12 : 0));
+      ctl.setWheelMaxSuspensionTravel(i, s.travel + (surface?.travel ?? (surface?.name === 'sand' ? 0.08 : surface?.name === 'mud' ? 0.12 : 0)));
       ctl.setWheelMaxSuspensionForce(i, s.maxForce);
     }
 
