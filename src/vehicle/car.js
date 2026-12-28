@@ -16,6 +16,7 @@ export function createCar({ RAPIER, world }) {
   for (const [x, z] of [[1,c.wheelbaseFront],[-1,c.wheelbaseFront],[1,c.wheelbaseRear],[-1,c.wheelbaseRear]])
     ctl.addWheel({ x: x*c.track/2, y: c.mountY, z }, { x:0, y:-1, z:0 }, { x:-1, y:0, z:0 }, C.suspension.rest, c.wheelRadius);
 
+  const wheelSurfaces = new Array(4);
   const car = { body, ctl, gear: 1, rpm: C.engine.idle, steer: 0, speed: 0, shiftWait: 0 };
 
   car.reset = (groundHeight = 0) => {
@@ -66,7 +67,6 @@ export function createCar({ RAPIER, world }) {
     const hand = F.handbrake && input.handbrake;
     const engineBrake = F.engineAndGears && gas === 0 && Math.abs(speed) > 1 ? C.engine.engineBrake : 0;
     let rollingScale = 0, surfaceWheels = 0;
-    const wheelSurfaces = [];
     for (let i = 0; i < 4; i++) {
       const contact = ctl.wheelIsInContact(i) ? ctl.wheelContactPoint(i) : null;
       const surface = contact && terrain ? terrain.surfaceAt(contact.x + terrain.origin.x, contact.z + terrain.origin.z) : null;
