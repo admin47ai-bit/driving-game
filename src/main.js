@@ -19,7 +19,7 @@ scene.fog = new THREE.Fog(0x9fc3df, 180, 720);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 1000);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-scene.add(new THREE.HemisphereLight(0xdfefff, 0x55603f, 1.6));
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, 1.6);\nscene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 1.8);
 Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, far:60 });
 sun.shadow.mapSize.set(1024, 1024);
@@ -35,7 +35,7 @@ const prevP = new THREE.Vector3(), nowP = new THREE.Vector3(), prevQ = new THREE
 const snap = () => { nowP.copy(car.body.translation()); nowQ.copy(car.body.rotation()); };
 snap(); prevP.copy(nowP); prevQ.copy(nowQ);
 
-let last = performance.now(), acc = 0, simTime = 0, pending = {};
+let last = performance.now(), acc = 0, simTime = 0, pending = {}, activeBiome = '';\nconst defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, near:180, far:720 };
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const input = readInput(F.gamepad);
@@ -63,10 +63,10 @@ renderer.setAnimationLoop(now => {
   model.group.visible = F.carModel || F.cockpitCamera;
   model.outside.visible = !F.cockpitCamera; model.inside.visible = F.cockpitCamera;
   updateCamera(camera, model.group, F.cockpitCamera, dt);
-  sun.castShadow = F.shadows;
+  const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);\n  if(F.biomeEnvironment && activeBiome!==biome.name) {\n    scene.background.setHex(biome.sky); scene.fog.color.setHex(biome.fog); scene.fog.near=biome.fogNear; scene.fog.far=biome.fogFar;\n    hemi.color.setHex(biome.hemi); hemi.groundColor.setHex(biome.ground); sun.color.setHex(biome.sun); activeBiome=biome.name;\n  } else if(!F.biomeEnvironment && activeBiome!=='default') {\n    scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;\n    hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';\n  }\n  sun.castShadow = F.shadows;
   sun.target.position.copy(model.group.position);
   sun.position.copy(model.group.position).add({ x: 12, y: 25, z: 8 });
   renderer.render(scene, camera);
-  hud.update(car);
+  hud.update(car, F.biomeEnvironment ? biome.label : 'Default');
 });
 window.game = { car, world: physics.world, terrain, FEATURES: F, renderer, get time() { return simTime; } };
