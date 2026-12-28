@@ -1,10 +1,12 @@
 // Every tuning number lives here. Units: metres, kilograms, seconds.
 export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:true, handbrake:true,
   speedSensitiveSteering:true, weightTransfer:true, airDrag:true, independentSuspension:true,
-  gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true };
+  gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true,
+  terrainStreaming:true, floatingOrigin:true };
 export const CONFIG = {
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1,
-  terrain: { lengthMinutes: 12, groundSize: 8000, grip: 1.1 },   // lengthMinutes is used from step 5
+  terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
+            hillAmplitude:7.5, trailWidth:5, trailStrength:0.62, grip:1.1 },
   car: { mass: 1300, half: [0.9, 0.35, 2.1], comHeight: -0.3, inertia: [2000, 2300, 700],
          track: 1.66, wheelbaseFront: 1.35, wheelbaseRear: -1.35, mountY: -0.1, wheelRadius: 0.35 },
   suspension: { rest: 0.35, travel: 0.22, stiffness: 28, compression: 3.2, relaxation: 4.2, maxForce: 30000,
@@ -13,7 +15,7 @@ export const CONFIG = {
   engine: { peakTorque: 260, peakRpm: 4200, falloff: 5500, idle: 850, redline: 6500, efficiency: 0.85,
             gears: [3.5, 2.1, 1.45, 1.1, 0.85], reverse: 3.2, final: 3.7, shiftUp: 5800, shiftDown: 2400,
             shiftDelay: 0.6, engineBrake: 600 },
-  brakes: { force: 12000, frontShare: 0.62, handbrakeForce: 5000 },   // newtons
+  brakes: { force: 12000, frontShare: 0.62, handbrakeForce: 5000 },
   steering: { maxAngle: 0.58, highSpeedAngle: 0.09, fullEffectSpeed: 40, rate: 2.2 },
   drag: { airDensity: 1.22, cd: 0.32, area: 2.2, rolling: 0.015 },
   camera: { distance: 7, height: 2.6, stiffness: 6, cockpit: [0.35, 0.78, -0.25] },

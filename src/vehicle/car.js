@@ -18,9 +18,9 @@ export function createCar({ RAPIER, world }) {
 
   const car = { body, ctl, gear: 1, rpm: C.engine.idle, steer: 0, speed: 0, shiftWait: 0 };
 
-  car.reset = () => {
+  car.reset = (groundHeight = 0) => {
     const p = body.translation(), f = rotate({ x:0, y:0, z:1 }, body.rotation()), yaw = Math.atan2(f.x, f.z);
-    body.setTranslation({ x:p.x, y:0.9, z:p.z }, true);
+    body.setTranslation({ x:p.x, y:groundHeight + 0.9, z:p.z }, true);
     body.setRotation({ x:0, y:Math.sin(yaw/2), z:0, w:Math.cos(yaw/2) }, true);
     body.setLinvel({ x:0, y:0, z:0 }, true); body.setAngvel({ x:0, y:0, z:0 }, true);
     car.gear = 1; car.steer = 0;
