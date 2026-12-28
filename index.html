@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Endless drive</title>
+<style>
+body{margin:0;overflow:hidden;background:#9fc3df;font-family:system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+canvas{display:block}
+#dash{position:fixed;right:24px;bottom:18px;text-align:right;font-variant-numeric:tabular-nums}
+#speed{font-size:64px;font-weight:700;line-height:1}#gear{font-size:28px}
+#fps{position:fixed;left:12px;top:10px}
+#help{position:fixed;left:12px;bottom:10px;font-size:13px}
+</style>
+<div id="fps"></div><div id="dash"><div id="speed">0</div><div>km/h</div><div id="gear"></div></div>
+<div id="help">WASD or arrows: drive. Space: handbrake. R: reset. C: camera. Q/E: shift (automatic off).</div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","rapier":"./vendor/rapier.mjs","lil-gui":"./vendor/lil-gui.module.min.js"}}</script>
+<script type="module" src="./src/main.js"></script>

@@ -1,0 +1,19 @@
+import GUI from 'lil-gui';
+import { FEATURES } from '../config.js';
+const $ = id => document.getElementById(id);
+export function createHud() {
+  const gui = new GUI({ title: 'Debug' });
+  for (const k of Object.keys(FEATURES))
+    gui.add(FEATURES, k).name(k.replace(/[A-Z]/g, m => ' ' + m.toLowerCase())).listen()
+       .onFinishChange(() => document.activeElement.blur());   // so Space stays the handbrake
+  gui.close();
+  let frames = 0, since = performance.now();
+  return { update(car) {
+    frames++;
+    const now = performance.now();
+    if (now - since > 500) { $('fps').textContent = Math.round(frames * 1000 / (now - since)) + ' FPS'; frames = 0; since = now; }
+    $('dash').style.display = FEATURES.speedometer ? '' : 'none';
+    $('speed').textContent = Math.round(Math.abs(car.speed) * 3.6);
+    $('gear').textContent = `${car.gear < 0 ? 'R' : 'Gear ' + car.gear}, ${Math.round(car.rpm/100)*100} rpm`;
+  } };
+}
