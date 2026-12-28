@@ -5,7 +5,7 @@ export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:tru
   terrainStreaming:true, floatingOrigin:true };
 export const CONFIG = {
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1,
-  terrain: { chunkSize:160, cells:24, loadRadius:2, seed:41721, rebaseDistance:320,
+  terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
             hillAmplitude:7.5, trailWidth:5, trailStrength:0.62, grip:1.1 },
   car: { mass: 1300, half: [0.9, 0.35, 2.1], comHeight: -0.3, inertia: [2000, 2300, 700],
          track: 1.66, wheelbaseFront: 1.35, wheelbaseRear: -1.35, mountY: -0.1, wheelRadius: 0.35 },
