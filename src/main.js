@@ -87,7 +87,7 @@ renderer.setAnimationLoop(now => {
     hemi.groundColor.setHex(from.ground); environmentScratch.setHex(to.ground); hemi.groundColor.lerp(environmentScratch,t);
     sun.color.setHex(from.sun); environmentScratch.setHex(to.sun); sun.color.lerp(environmentScratch,t);
     activeBiome=transition.active?transition.toName:transition.currentName;
-  } else if(activeBiome!=='default') {
+  } else {
     scene.background.setHex(defaultEnvironment.sky); scene.fog.color.setHex(defaultEnvironment.fog); scene.fog.near=defaultEnvironment.near; scene.fog.far=defaultEnvironment.far;
     hemi.color.setHex(defaultEnvironment.hemi); hemi.groundColor.setHex(defaultEnvironment.ground); sun.color.setHex(defaultEnvironment.sun); activeBiome='default';
   }
