@@ -122,7 +122,7 @@ export function createTerrain(scene, physics) {
   scene.add(root);
 
   function addProps(mesh,cx,cz,biome) {
-    const name=biome.name, plantCount=F.biomeProps?(plantCounts[name]||0):0, rockCount=F.biomeProps?(rockCounts[name]||0):0;
+    const name=biome.name, plantCount=plantCounts[name]||0, rockCount=rockCounts[name]||0;
     const matrix=new THREE.Matrix4(), position=new THREE.Vector3(), quaternion=new THREE.Quaternion(), scale=new THREE.Vector3();
     const dummy=new THREE.Object3D();
     if(plantCount && propGeometries[name]) {
@@ -140,7 +140,7 @@ export function createTerrain(scene, physics) {
         dummy.scale.set(s,s,s); dummy.updateMatrix(); plants.setMatrixAt(count++,dummy.matrix);
       }
       plants.count=count; plants.instanceMatrix.needsUpdate=true; plants.castShadow=false; plants.receiveShadow=false;
-      if(count) mesh.add(plants);
+      if(count) { plants.visible=F.biomeProps; mesh.add(plants); }
     }
     if(rockCount) {
       const rocks=new THREE.InstancedMesh(rockGeometry,rockMaterials[name],rockCount);
@@ -156,7 +156,7 @@ export function createTerrain(scene, physics) {
         dummy.updateMatrix(); rocks.setMatrixAt(count++,dummy.matrix);
       }
       rocks.count=count; rocks.instanceMatrix.needsUpdate=true; rocks.castShadow=false; rocks.receiveShadow=false;
-      if(count) mesh.add(rocks);
+      if(count) { rocks.visible=F.biomeProps; mesh.add(rocks); }
     }
   }
 
@@ -201,7 +201,7 @@ export function createTerrain(scene, physics) {
   function removeChunk(key,chunk) {
     root.remove(chunk.mesh);chunk.geometry.dispose();world.removeCollider(chunk.collider,true);chunks.delete(key);
   }
-  let trailEnabled=F.visibleTrail;
+  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps;
   function update(body) {
     const pos=body.translation(),worldX=pos.x+origin.x,worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size),centerZ=Math.floor(worldZ/size),radius=cfg.loadRadius;
@@ -213,7 +213,7 @@ export function createTerrain(scene, physics) {
       trailEnabled=F.visibleTrail;
       for(const chunk of chunks.values()) recolorChunk(chunk);
     }
-    for(const chunk of chunks.values()) for(const child of chunk.mesh.children) child.visible=F.biomeProps;
+    if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) child.visible=propsEnabled; }
     let sx=0,sz=0;
     if(F.floatingOrigin&&(Math.abs(pos.x)>cfg.rebaseDistance||Math.abs(pos.z)>cfg.rebaseDistance)) {
       sx=Math.trunc(pos.x/size)*size;sz=Math.trunc(pos.z/size)*size;
