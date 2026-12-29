@@ -227,7 +227,7 @@ export function createTerrain(scene, physics) {
         x+=Math.abs(x-center)<=6?cfg.snowNearPointStep:pointStep;
       }
       xs.push(tx+piece);
-      const rows=Math.ceil(piece/rowStep),positions=new Float32Array((rows+1)*xs.length*3),tones=new Float32Array((rows+1)*xs.length),indices=new Uint32Array(rows*(xs.length-1)*6);
+      const rows=Math.ceil(piece/rowStep),positions=new Float32Array((rows+1)*xs.length*3),tones=new Float32Array((rows+1)*xs.length),uvs=new Float32Array((rows+1)*xs.length*2),indices=new Uint32Array(rows*(xs.length-1)*6);
       let v=0,k=0,u=0;
       for(let rz=0;rz<=rows;rz++) {
         const z=tz+Math.min(piece,rz*rowStep);
