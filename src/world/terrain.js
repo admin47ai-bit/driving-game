@@ -43,17 +43,25 @@ export function createTerrain(scene, physics) {
   const { RAPIER, world }=physics, cfg=C.terrain, size=cfg.chunkSize, cells=cfg.cells, side=cells+1;
   const chunks=new Map(), root=new THREE.Group(), origin={x:0,z:0};
   const roadNormalMap=createRoadNormalMap();
-  const snowNormalMap=createSnowNormalMap();\n  const rockNormalMap=createRockNormalMap();
+  const snowNormalMap=createSnowNormalMap();
+  const rockNormalMap=createRockNormalMap();
   roadNormalMap.wrapS=THREE.ClampToEdgeWrapping;roadNormalMap.wrapT=THREE.RepeatWrapping;
-  snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;\n  rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
+  snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;
+  rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
   roadNormalMap.anisotropy=snowNormalMap.anisotropy=16;
   const material=new THREE.MeshLambertMaterial({vertexColors:true,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
   const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff,normalMap:snowNormalMap,normalScale:new THREE.Vector2(0.32,0.32)});
   snowMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float snowTone;\nvarying float vSnowTone;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnowTone=snowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSnowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
+attribute float snowTone;
+varying float vSnowTone;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
+vSnowTone=snowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
+varying float vSnowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
+float snowShade=smoothstep(-0.35,0.35,vSnowTone);
+diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   snowMaterial.customProgramCacheKey=()=> 'procedural-snow-tone-v1';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
@@ -83,7 +91,8 @@ export function createTerrain(scene, physics) {
     forest:new THREE.MeshLambertMaterial({color:0x5e655b}),
     mountains:new THREE.MeshLambertMaterial({color:0x777b7d})
   };
-  for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24); }\n  const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
+  for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24); }
+  const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
   const rockCounts={grassland:5,desert:12,snow:6,forest:7,mountains:19};
 
   // Offset the sequence so the starting area is grassland, then repeat every 1,800m.
