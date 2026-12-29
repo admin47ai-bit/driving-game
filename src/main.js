@@ -12,6 +12,7 @@ import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
 import { createAmbientOcclusion } from './world/ambient-occlusion.js';
+import { createHdriEnvironment } from './world/hdri-environment.js';
 
 const SAVE_KEY = 'endless-drive-save-v1';
 let stored = {};
@@ -24,6 +25,8 @@ const settings = {
   autosave: stored.settings?.autosave !== false
 };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
 const qualityScale = { low:0.75, medium:1, high:1.5 };
 function applyQuality() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualityScale[settings.quality]));
@@ -49,9 +52,9 @@ scene.fog = new THREE.Fog(0x9fc3df, 180, 720);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 1000);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, 1.6);
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, 0.55);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d6, 1.8);
+const sun = new THREE.DirectionalLight(0xffb36b, 2.4);
 Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, far:60 });
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun, sun.target);
@@ -62,6 +65,7 @@ const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
 const ambientOcclusion = createAmbientOcclusion({ renderer, scene, camera, carGroup:model.group });
+const hdri = createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment:environmentTarget });
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
@@ -71,6 +75,7 @@ debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onCha
 debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(value=>terrain.setNormalMapsEnabled(value));
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
+debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
@@ -83,7 +88,7 @@ snap(); prevP.copy(nowP); prevQ.copy(nowQ);
 
 let last = performance.now(), acc = 0, simTime = 0, pendingReset = false, pendingUp = false, pendingDown = false, activeBiome = '', running = false, lastSave = 0;
 let weatherState = { type:'clear', time:'09:00', headlights:false, gripMultiplier:1, rollingMultiplier:1 };
-const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, near:180, far:720 };
+const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xffb36b, near:180, far:720 };
 const environmentScratch = new THREE.Color();
 const $ = id => document.getElementById(id);
 function persistSettings() {
@@ -169,6 +174,7 @@ renderer.setAnimationLoop(now => {
     }
     sun.castShadow = F.shadows && settings.quality !== 'low';
     weatherState=weather.update(dt,biome.name,{dayNight:F.dayNightCycle,headlights:F.headlights,weather:F.weatherEffects,weatherGrip:F.weatherGrip});
+    hdri.update(scene.background,weatherState.dayFactor);
     terrain.setWeatherEffect(weatherState.gripMultiplier,weatherState.rollingMultiplier);
     if (F.surfaceEffects) terrain.updateEffects(car.body,car.speed,dt);
     if (settings.autosave && now-lastSave>5000) { saveProgress(); lastSave=now; }
