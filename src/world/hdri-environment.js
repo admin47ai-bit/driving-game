@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { HDRLoader } from '../../vendor/three-addons/loaders/HDRLoader.js';
+import { CONFIG as C } from '../config.js';
 
 const HDR_URL = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr';
 
 export function createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment }) {
-  const skyGeometry = new THREE.SphereGeometry(900, 48, 24);
+  const skyGeometry = new THREE.SphereGeometry(C.environment.skyRadius, 48, 24);
   const skyMaterial = new THREE.MeshBasicMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false
   });
@@ -12,7 +13,7 @@ export function createHdriEnvironment({ renderer, scene, camera, fallbackEnviron
   sky.frustumCulled = false;
   sky.renderOrder = -1000;
   sky.visible = false;
-  sky.rotation.y = Math.PI + Math.PI / 12;
+  sky.rotation.y = Math.PI + THREE.MathUtils.degToRad(C.environment.sunAzimuth);
   scene.add(sky);
 
   let hdrTexture = null, environmentTarget = null, loaded = false, enabled = true, disposed = false;
@@ -34,7 +35,7 @@ export function createHdriEnvironment({ renderer, scene, camera, fallbackEnviron
     if (enabled) {
       scene.environment = environmentTarget.texture;
       scene.environmentRotation.set(0, sky.rotation.y, 0);
-      scene.environmentIntensity = 0.9;
+      scene.environmentIntensity = C.environment.environmentIntensity;
       sky.visible = true;
     }
   }, undefined, error => {
@@ -44,15 +45,15 @@ export function createHdriEnvironment({ renderer, scene, camera, fallbackEnviron
   function update(cameraColor, dayFactor = 1) {
     if (!loaded || !enabled) return;
     sky.position.copy(camera.position);
-    tint.copy(cameraColor).lerp(white, 0.72);
-    skyMaterial.color.copy(tint).multiplyScalar(0.35 + 0.65 * THREE.MathUtils.clamp(dayFactor, 0, 1));
+    tint.copy(white).lerp(cameraColor, C.environment.skyTint);
+    skyMaterial.color.copy(tint).multiplyScalar(C.environment.nightSkyBrightness + (1 - C.environment.nightSkyBrightness) * THREE.MathUtils.clamp(dayFactor, 0, 1));
   }
   function setEnabled(value) {
     enabled = !!value;
     sky.visible = enabled && loaded;
     scene.environment = enabled && loaded ? environmentTarget.texture : fallbackEnvironment.texture;
     scene.environmentRotation.set(0, enabled && loaded ? sky.rotation.y : 0, 0);
-    scene.environmentIntensity = enabled && loaded ? 0.9 : 1;
+    scene.environmentIntensity = enabled && loaded ? C.environment.environmentIntensity : 1;
   }
   return {
     update,
