@@ -58,10 +58,10 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     const activeType=blend<0.5?TYPES[current]:TYPES[target];
     const activeWeather=WEATHER[activeType];
     const weatherAmount=Math.max((1-t)*(a.rate>0?1:0),t*(b.rate>0?1:0));
-    sun.intensity=flags.dayNight?1.8*(0.12+0.88*day):1.8;
-    hemi.intensity=flags.dayNight?0.3+1.3*day:1.6;
-    const sunAngle=flags.dayNight?angle:Math.PI/2;
-    sun.position.set(carGroup.position.x+Math.cos(sunAngle)*90,carGroup.position.y+Math.sin(sunAngle)*90,carGroup.position.z+32);
+    sun.intensity=flags.dayNight?2.4*(0.12+0.88*day):2.4;
+    hemi.intensity=flags.dayNight?0.12+0.43*day:0.55;
+    const sunRight=Math.sin(Math.PI/12)*90, sunForward=Math.cos(Math.PI/12)*90, sunHeight=Math.sin(Math.PI/18)*90;
+    sun.position.set(carGroup.position.x+sunRight,carGroup.position.y+sunHeight,carGroup.position.z+sunForward);
     sun.target.position.copy(carGroup.position);
     if(flags.dayNight) {
       scene.background.lerp(nightSky,night*0.76);
