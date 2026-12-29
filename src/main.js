@@ -11,6 +11,7 @@ import { createTerrain } from './world/terrain.js';
 import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
+import { createAmbientOcclusion } from './world/ambient-occlusion.js';
 
 const SAVE_KEY = 'endless-drive-save-v1';
 let stored = {};
@@ -60,6 +61,7 @@ const terrain = createTerrain(scene, physics);
 const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
+const ambientOcclusion = createAmbientOcclusion({ renderer, scene, camera, carGroup:model.group });
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
@@ -68,6 +70,7 @@ debugGui.add(F,'snowProceduralNoise').name('Snow terrain noise').onChange(()=>te
 debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());
 debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(value=>terrain.setNormalMapsEnabled(value));
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
+debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
@@ -173,6 +176,7 @@ renderer.setAnimationLoop(now => {
     model.group.position.lerpVectors(prevP,nowP,acc/C.step);
     model.group.quaternion.slerpQuaternions(prevQ,nowQ,acc/C.step);
     model.update(car);
+    ambientOcclusion.update(model);
     model.group.visible=F.carModel||F.cockpitCamera;
     model.outside.visible=!F.cockpitCamera; model.inside.visible=F.cockpitCamera;
     updateCamera(camera,model.group,F.cockpitCamera,dt);
@@ -182,6 +186,6 @@ renderer.setAnimationLoop(now => {
     audio.update(car,weatherState,false,false);
     hud.update(car,activeBiome||'Grassland',null,weatherState,settings.units);
   }
-  renderer.render(scene,camera);
+  ambientOcclusion.render();
 });
-window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio };
+window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion };
