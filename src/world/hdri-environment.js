@@ -33,6 +33,7 @@ export function createHdriEnvironment({ renderer, scene, camera, fallbackEnviron
     loaded = true;
     if (enabled) {
       scene.environment = environmentTarget.texture;
+      scene.environmentRotation.set(0, sky.rotation.y, 0);
       scene.environmentIntensity = 0.9;
       sky.visible = true;
     }
@@ -50,6 +51,7 @@ export function createHdriEnvironment({ renderer, scene, camera, fallbackEnviron
     enabled = !!value;
     sky.visible = enabled && loaded;
     scene.environment = enabled && loaded ? environmentTarget.texture : fallbackEnvironment.texture;
+    scene.environmentRotation.set(0, enabled && loaded ? sky.rotation.y : 0, 0);
     scene.environmentIntensity = enabled && loaded ? 0.9 : 1;
   }
   return {
