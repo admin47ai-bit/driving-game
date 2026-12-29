@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createSnowNormalMap, createRoadNormalMap } from './normal-maps.js';
+import { createSnowNormalMap, createRoadNormalMap, createRockNormalMap } from './normal-maps.js';
 import { CONFIG as C, FEATURES as F } from '../config.js';
 
 const smooth = t => t*t*(3-2*t);
@@ -43,9 +43,9 @@ export function createTerrain(scene, physics) {
   const { RAPIER, world }=physics, cfg=C.terrain, size=cfg.chunkSize, cells=cfg.cells, side=cells+1;
   const chunks=new Map(), root=new THREE.Group(), origin={x:0,z:0};
   const roadNormalMap=createRoadNormalMap();
-  const snowNormalMap=createSnowNormalMap();
+  const snowNormalMap=createSnowNormalMap();\n  const rockNormalMap=createRockNormalMap();
   roadNormalMap.wrapS=THREE.ClampToEdgeWrapping;roadNormalMap.wrapT=THREE.RepeatWrapping;
-  snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;
+  snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;\n  rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
   roadNormalMap.anisotropy=snowNormalMap.anisotropy=16;
   const material=new THREE.MeshLambertMaterial({vertexColors:true,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
   const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff,normalMap:snowNormalMap,normalScale:new THREE.Vector2(0.32,0.32)});
@@ -83,7 +83,7 @@ export function createTerrain(scene, physics) {
     forest:new THREE.MeshLambertMaterial({color:0x5e655b}),
     mountains:new THREE.MeshLambertMaterial({color:0x777b7d})
   };
-  const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
+  for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24); }\n  const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
   const rockCounts={grassland:5,desert:12,snow:6,forest:7,mountains:19};
 
   // Offset the sequence so the starting area is grassland, then repeat every 1,800m.
@@ -399,7 +399,7 @@ export function createTerrain(scene, physics) {
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
       for(const [key,chunk] of chunks) removeChunk(key,chunk);
-      scene.remove(root,particles,tracks);material.dispose();snowMaterial.dispose();roadNormalMap.dispose();snowNormalMap.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
+      scene.remove(root,particles,tracks);material.dispose();snowMaterial.dispose();roadNormalMap.dispose();snowNormalMap.dispose();rockNormalMap.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
       for(const g of Object.values(propGeometries)) g.dispose();
       rockGeometry.dispose();for(const m of [...Object.values(propMaterials),...Object.values(rockMaterials)]) m.dispose();
     }
