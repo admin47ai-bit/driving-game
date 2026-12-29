@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import GUI from 'lil-gui';
 import { CONFIG as C, FEATURES as F } from './config.js';
 import { createWorld } from './physics/world.js';
 import { createCar } from './vehicle/car.js';
@@ -52,6 +53,10 @@ const model = createModel(scene);
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
+const debugGui = new GUI({ title:'Debug' });
+debugGui.add(F,'snowProceduralNoise').name('Snow terrain noise').onChange(()=>terrain.refreshSnow());
+debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());
+debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
   car.body.setTranslation({ x:stored.x, y:terrain.heightAt(stored.x,stored.z)+0.9, z:stored.z }, true);
