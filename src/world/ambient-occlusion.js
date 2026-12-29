@@ -36,7 +36,6 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
     material.opacity = opacity;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length), material);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.material = shadowMaterial;
     mesh.renderOrder = 1;
     mesh.userData.baseOpacity = opacity;
     carGroup.add(mesh);
@@ -44,7 +43,6 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
   };
   const bodyShadow = makeShadow(2.5, 4.9, 0.34);
   bodyShadow.position.set(0, -0.76, 0);
-  bodyShadow.material = shadowMaterial;
   const wheelShadows = Array.from({ length: 4 }, () => makeShadow(0.9, 1.15, 0.48));
 
   function resize() {
