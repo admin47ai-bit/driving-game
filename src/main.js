@@ -194,4 +194,4 @@ renderer.setAnimationLoop(now => {
   }
   ambientOcclusion.render();
 });
-window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion };
+window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion, hdri };
