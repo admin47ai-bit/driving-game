@@ -55,7 +55,7 @@ const audio = createAudioSystem();
 const hud = createHud();
 const debugGui = new GUI({ title:'Debug' });
 debugGui.add(F,'snowProceduralNoise').name('Snow terrain noise').onChange(()=>terrain.refreshSnow());
-debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());
+debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());\n  debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(value=>terrain.setNormalMapsEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
