@@ -389,7 +389,7 @@ export function createTerrain(scene, physics) {
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
       for(const [key,chunk] of chunks) removeChunk(key,chunk);
-      scene.remove(root,particles,tracks);material.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
+      scene.remove(root,particles,tracks);material.dispose();snowMaterial.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
       for(const g of Object.values(propGeometries)) g.dispose();
       rockGeometry.dispose();for(const m of [...Object.values(propMaterials),...Object.values(rockMaterials)]) m.dispose();
     }
