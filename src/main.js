@@ -33,6 +33,16 @@ function applyQuality() {
 applyQuality();
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
+// Small procedural blue-white equirectangular environment, prefiltered once for stable reflections.
+const envCanvas=document.createElement('canvas');envCanvas.width=256;envCanvas.height=128;
+const envContext=envCanvas.getContext('2d');
+const envGradient=envContext.createLinearGradient(0,0,0,128);
+envGradient.addColorStop(0,'#7f9dbb');envGradient.addColorStop(0.42,'#d8e6f2');envGradient.addColorStop(0.68,'#f5f8fb');envGradient.addColorStop(1,'#91a8bf');
+envContext.fillStyle=envGradient;envContext.fillRect(0,0,256,128);
+envContext.fillStyle='rgba(255,255,255,0.9)';envContext.fillRect(0,52,256,13);
+const envSource=new THREE.CanvasTexture(envCanvas);envSource.mapping=THREE.EquirectangularReflectionMapping;envSource.colorSpace=THREE.SRGBColorSpace;
+const pmrem=new THREE.PMREMGenerator(renderer);const environmentTarget=pmrem.fromEquirectangular(envSource);
+scene.environment=environmentTarget.texture;envSource.dispose();pmrem.dispose();
 scene.background = new THREE.Color(0x9fc3df);
 scene.fog = new THREE.Fog(0x9fc3df, 180, 720);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 1000);
@@ -57,6 +67,7 @@ const debugGui = new GUI({ title:'Debug' });
 debugGui.add(F,'snowProceduralNoise').name('Snow terrain noise').onChange(()=>terrain.refreshSnow());
 debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());
 debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(value=>terrain.setNormalMapsEnabled(value));
+debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {

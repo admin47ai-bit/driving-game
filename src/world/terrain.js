@@ -48,20 +48,24 @@ export function createTerrain(scene, physics) {
   roadNormalMap.wrapS=THREE.ClampToEdgeWrapping;roadNormalMap.wrapT=THREE.RepeatWrapping;
   snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;
   rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
-  roadNormalMap.anisotropy=snowNormalMap.anisotropy=16;
-  const material=new THREE.MeshLambertMaterial({vertexColors:true,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
-  const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff,normalMap:snowNormalMap,normalScale:new THREE.Vector2(0.32,0.32)});
+  roadNormalMap.anisotropy=snowNormalMap.anisotropy=rockNormalMap.anisotropy=16;
+  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:cfg.roadRoughness,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
+  const snowMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:cfg.snowRoughness,normalMap:snowNormalMap,normalScale:new THREE.Vector2(0.32,0.32)});
+  let roughnessUniform=null;
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.roughnessDetailEnabled={value:F.materialRoughness?1:0};
+    roughnessUniform=shader.uniforms.roughnessDetailEnabled;
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float iceWeight;\nvarying float vIceWeight;\nvarying vec2 vRoadUv;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvIceWeight=iceWeight;\nvRoadUv=uv;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vIceWeight;\nvarying vec2 vRoadUv;\nuniform float roughnessDetailEnabled;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(roughnessDetailEnabled>0.5){\n float roadDistance=abs(vRoadUv.x-0.5)*6.4;\n float roadMask=1.0-smoothstep(3.0,3.2,roadDistance);\n float treadDistance=min(abs(vRoadUv.x-0.375),abs(vRoadUv.x-0.625));\n float treadMask=(1.0-smoothstep(0.012,0.03,treadDistance))*roadMask;\n float patchNoise=sin(vRoadUv.y*0.73+sin(vRoadUv.y*0.17)*2.1+vRoadUv.x*4.7)*sin(vRoadUv.y*0.29+vRoadUv.x*1.8);\n float icePatch=smoothstep(0.82,0.97,patchNoise)*roadMask*vIceWeight;\n roughnessFactor=mix(roughnessFactor,0.5,treadMask*0.8);\n roughnessFactor=mix(roughnessFactor,0.08,icePatch);\n}');
+  };
+  material.customProgramCacheKey=()=> 'terrain-roughness-ice-tracks-v1';
   snowMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-attribute float snowTone;
-varying float vSnowTone;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vSnowTone=snowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-varying float vSnowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-float snowShade=smoothstep(-0.35,0.35,vSnowTone);
-diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float snowTone;\nvarying float vSnowTone;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnowTone=snowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSnowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   snowMaterial.customProgramCacheKey=()=> 'procedural-snow-tone-v1';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
@@ -85,13 +89,13 @@ diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   const rockGeometry=new THREE.DodecahedronGeometry(1,0);
   const rockMaterials={
-    grassland:new THREE.MeshLambertMaterial({color:0x77766b}),
-    desert:new THREE.MeshLambertMaterial({color:0x927858}),
-    snow:new THREE.MeshLambertMaterial({color:0x9ba9b2}),
-    forest:new THREE.MeshLambertMaterial({color:0x5e655b}),
-    mountains:new THREE.MeshLambertMaterial({color:0x777b7d})
+    grassland:new THREE.MeshStandardMaterial({color:0x77766b,roughness:cfg.rockRoughness}),
+    desert:new THREE.MeshStandardMaterial({color:0x927858,roughness:cfg.rockRoughness}),
+    snow:new THREE.MeshStandardMaterial({color:0x9ba9b2,roughness:cfg.rockRoughness}),
+    forest:new THREE.MeshStandardMaterial({color:0x5e655b,roughness:cfg.rockRoughness}),
+    mountains:new THREE.MeshStandardMaterial({color:0x777b7d,roughness:cfg.rockRoughness})
   };
-  for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24); }
+  for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24);rockMaterial.roughness=cfg.rockRoughness; }
   const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
   const rockCounts={grassland:5,desert:12,snow:6,forest:7,mountains:19};
 
@@ -265,12 +269,14 @@ diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   function addChunk(cx,cz) {
     const key=cx+','+cz;
     if(chunks.has(key)) return;
-    const wx=cx*size,wz=cz*size,vertices=new Float32Array(side*side*3),colors=new Float32Array(side*side*3);
+    const wx=cx*size,wz=cz*size,vertices=new Float32Array(side*side*3),colors=new Float32Array(side*side*3),iceWeights=new Float32Array(side*side);
     const indices=new Uint32Array(cells*cells*6),uvs=new Float32Array(side*side*2);
     let v=0,u=0;
     for(let iz=0;iz<side;iz++) for(let ix=0;ix<side;ix++) {
       const x=wx+ix*size/cells,z=wz+iz*size/cells,y=heightAt(x,z);
       vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;
+      let snowWeight=0;if(F.biomeTerrain) for(const [index,w] of biomeWeights(z)) if(BIOMES[index].name==='snow') snowWeight+=w;
+      iceWeights[iz*side+ix]=snowWeight;
       uvs[u++]=(x-roadCenter(z)+cfg.roadNormalTileX*0.5)/cfg.roadNormalTileX;uvs[u++]=z/cfg.roadNormalTileZ;
     }
     let p=0;
@@ -281,6 +287,7 @@ diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
     geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.setAttribute('iceWeight',new THREE.BufferAttribute(iceWeights,1));
     geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
     geometry.setIndex(new THREE.BufferAttribute(indices,1)); geometry.computeVertexNormals();
     const mesh=new THREE.Mesh(geometry,material);
@@ -395,6 +402,13 @@ diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   return {
     update,updateEffects,surfaceAt,biomeAt,
     setWeatherEffect(grip=1,rolling=1){weatherGrip=grip;weatherRolling=rolling;},
+    setNormalMapsEnabled(enabled){
+      const value=!!enabled;
+      material.normalMap=value?roadNormalMap:null;snowMaterial.normalMap=value?snowNormalMap:null;
+      for(const rockMaterial of Object.values(rockMaterials)) rockMaterial.normalMap=value?rockNormalMap:null;
+      material.needsUpdate=true;snowMaterial.needsUpdate=true;for(const rockMaterial of Object.values(rockMaterials)) rockMaterial.needsUpdate=true;
+    },
+    setRoughnessEnabled(enabled){if(roughnessUniform) roughnessUniform.value=enabled?1:0;},
     setBiomeTransition(state){
       const from=state.from??0,to=state.to??from,blend=state.blend??0;
       if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.00001) return;

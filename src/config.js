@@ -2,11 +2,11 @@
 export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:true, handbrake:true,
   speedSensitiveSteering:true, weightTransfer:true, airDrag:true, independentSuspension:true,
   gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true,
-  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, snowProceduralNoise:true, proceduralNormalMaps:true };
+  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, snowProceduralNoise:true, proceduralNormalMaps:true, materialRoughness:true };
 export const CONFIG = {
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1.5,
   terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
-            hillAmplitude:7.5, trailWidth:7.5, trailStrength:0.98, biomeLength:1800, biomeBlend:100, snowNoiseBlend:1, snowNearRowStep:0.4, snowNearPointStep:0.15, snowFarRowStep:3.2, snowFarPointStep:1.6, snowPieceSize:40, snowNormalTile:2.5, roadNormalTileX:6.4, roadNormalTileZ:9.6, grip:1.1,
+            hillAmplitude:7.5, trailWidth:7.5, trailStrength:0.98, biomeLength:1800, biomeBlend:100, snowNoiseBlend:1, snowNearRowStep:0.4, snowNearPointStep:0.15, snowFarRowStep:3.2, snowFarPointStep:1.6, snowPieceSize:40, snowNormalTile:2.5, roadNormalTileX:6.4, roadNormalTileZ:9.6, snowRoughness:0.8, trackRoughness:0.5, iceRoughness:0.08, rockRoughness:0.9, roadRoughness:0.9, grip:1.1,
             surfaces:{ grass:{grip:1.0,rolling:1.0}, sand:{grip:0.58,rolling:3.2}, ice:{grip:0.22,rolling:0.35}, mud:{grip:0.48,rolling:2.5}, rock:{grip:0.82,rolling:1.5} } },
   car: { mass: 1300, half: [0.9, 0.35, 2.1], comHeight: -0.3, inertia: [2000, 2300, 700],
          track: 1.66, wheelbaseFront: 1.35, wheelbaseRear: -1.35, mountY: -0.1, wheelRadius: 0.35 },
