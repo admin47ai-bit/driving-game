@@ -44,7 +44,7 @@ export function createTerrain(scene, physics) {
   const chunks=new Map(), root=new THREE.Group(), origin={x:0,z:0};
   const roadNormalMap=createRoadNormalMap();
   const snowNormalMap=createSnowNormalMap();
-  roadNormalMap.wrapS=roadNormalMap.wrapT=THREE.RepeatWrapping;
+  roadNormalMap.wrapS=THREE.ClampToEdgeWrapping;roadNormalMap.wrapT=THREE.RepeatWrapping;
   snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;
   roadNormalMap.anisotropy=snowNormalMap.anisotropy=16;
   const material=new THREE.MeshLambertMaterial({vertexColors:true,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
