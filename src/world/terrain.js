@@ -44,10 +44,10 @@ export function createTerrain(scene, physics) {
   const material=new THREE.MeshLambertMaterial({vertexColors:true});
   const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff});
   snowMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nattribute float snowTone;\\nvarying float vSnowTone;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvSnowTone=snowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vSnowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float snowTone;\nvarying float vSnowTone;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnowTone=snowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSnowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   snowMaterial.customProgramCacheKey=()=> 'procedural-snow-tone-v1';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
@@ -102,18 +102,16 @@ export function createTerrain(scene, physics) {
   // Shared world-space ground function: terrain, props, tracks and snow pieces sample the same surface.
   function ground(d,s) {
     const {x,z,roadDistance=Infinity,snowWeight=0}=d;
-    const shape=0.62*fbm(x*0.0045,z*0.0045,s)
-      +0.28*fbm(x*0.013,z*0.013,s+91)+0.10*fbm(x*0.032,z*0.032,s+173);
-    const zero=0.62*fbm(0,0,s)+0.28*fbm(0,0,s+91)+0.10*fbm(0,0,s+173);
+    const shape=0.62*noise(x*0.0045,z*0.0045,s)
+      +0.28*noise(x*0.013,z*0.013,s+91)+0.10*noise(x*0.032,z*0.032,s+173);
+    const zero=0.62*noise(0,0,s)+0.28*noise(0,0,s+91)+0.10*noise(0,0,s+173);
     const base=cfg.hillAmplitude*(shape-zero);
     if(!F.snowProceduralNoise||snowWeight<=0) return base;
     const blend=clamp01(cfg.snowNoiseBlend);
     const fieldFade=smooth(clamp01((roadDistance-cfg.trailWidth-1.0)/5.0));
     const roadFade=1-smooth(clamp01(roadDistance/Math.max(0.01,cfg.trailWidth)));
     const drift=1.5*fbm(x*0.05,z*0.05,s+3101)+0.18*fbm(x*0.2,z*0.2,s+3203);
-    const bankStart=clamp01((roadDistance-cfg.trailWidth)/1.5);
-    const bankEnd=clamp01((roadDistance-(cfg.trailWidth+2.8))/1.4);
-    const bank=smooth(bankStart)*(1-smooth(bankEnd))*(0.4+0.6*Math.abs(fbm(x*0.11,z*0.11,s+3301)));
+    const bank=Math.exp(-Math.pow((roadDistance-(cfg.trailWidth+1.1))/0.8,2))*(0.4+0.6*Math.abs(fbm(x*0.11,z*0.11,s+3301)));
     const roadMicro=0.02*fbm(x*0.14,z*0.14,s+3407)*roadFade;
     return base+snowWeight*blend*(drift*fieldFade+bank+roadMicro);
   }
@@ -383,6 +381,9 @@ export function createTerrain(scene, physics) {
       if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.00001) return;
       biomeTransition.from=from;biomeTransition.to=to;biomeTransition.blend=blend;
       for(const chunk of chunks.values()) recolorChunk(chunk);
+    },
+    refreshSnow(){
+      for(const [key,chunk] of [...chunks]) { const {cx,cz}=chunk;removeChunk(key,chunk);addChunk(cx,cz); }
     },
     heightAt(x,z){return heightAt(x+origin.x,z+origin.z);},
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
