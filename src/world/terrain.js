@@ -95,11 +95,11 @@ diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   const rockGeometry=new THREE.DodecahedronGeometry(1,0);
   const rockMaterials={
-    grassland:new THREE.MeshLambertMaterial({color:0x77766b}),
-    desert:new THREE.MeshLambertMaterial({color:0x927858}),
-    snow:new THREE.MeshLambertMaterial({color:0x9ba9b2}),
-    forest:new THREE.MeshLambertMaterial({color:0x5e655b}),
-    mountains:new THREE.MeshLambertMaterial({color:0x777b7d})
+    grassland:new THREE.MeshStandardMaterial({color:0x77766b,roughness:cfg.rockRoughness}),
+    desert:new THREE.MeshStandardMaterial({color:0x927858,roughness:cfg.rockRoughness}),
+    snow:new THREE.MeshStandardMaterial({color:0x9ba9b2,roughness:cfg.rockRoughness}),
+    forest:new THREE.MeshStandardMaterial({color:0x5e655b,roughness:cfg.rockRoughness}),
+    mountains:new THREE.MeshStandardMaterial({color:0x777b7d,roughness:cfg.rockRoughness})
   };
   for(const rockMaterial of Object.values(rockMaterials)) { rockMaterial.normalMap=rockNormalMap;rockMaterial.normalScale.set(0.24,0.24);rockMaterial.roughness=cfg.rockRoughness; }
   const plantCounts={grassland:11,desert:9,snow:13,forest:20,mountains:0};
