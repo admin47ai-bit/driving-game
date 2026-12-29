@@ -234,7 +234,8 @@ export function createTerrain(scene, physics) {
         for(let ix=0;ix<xs.length;ix++) {
           const x=xs[ix],y=heightAt(x,z)+0.025;
           positions[v++]=x-tx;positions[v++]=y;positions[v++]=z-tz;
-          tones[k++]=fbm(x*0.05,z*0.05,cfg.seed+3101);\n          uvs[u++]=x/cfg.snowNormalTile;uvs[u++]=z/cfg.snowNormalTile;
+          tones[k++]=fbm(x*0.05,z*0.05,cfg.seed+3101);
+          uvs[u++]=x/cfg.snowNormalTile;uvs[u++]=z/cfg.snowNormalTile;
         }
       }
       let q=0;
@@ -244,7 +245,8 @@ export function createTerrain(scene, physics) {
       }
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-      geometry.setAttribute('snowTone',new THREE.BufferAttribute(tones,1));\n      geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+      geometry.setAttribute('snowTone',new THREE.BufferAttribute(tones,1));
+      geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
       geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
       const mesh=new THREE.Mesh(geometry,snowMaterial);
       mesh.position.set(tx-origin.x,0,tz-origin.z);mesh.frustumCulled=true;mesh.renderOrder=1;root.add(mesh);pieces.push(mesh);
@@ -259,7 +261,8 @@ export function createTerrain(scene, physics) {
     let v=0;
     for(let iz=0;iz<side;iz++) for(let ix=0;ix<side;ix++) {
       const x=wx+ix*size/cells,z=wz+iz*size/cells,y=heightAt(x,z);
-      vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;\n      uvs[u++]=(x-roadCenter(z)+cfg.roadNormalTileX*0.5)/cfg.roadNormalTileX;uvs[u++]=z/cfg.roadNormalTileZ;
+      vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;
+      uvs[u++]=(x-roadCenter(z)+cfg.roadNormalTileX*0.5)/cfg.roadNormalTileX;uvs[u++]=z/cfg.roadNormalTileZ;
     }
     let p=0;
     for(let iz=0;iz<cells;iz++) for(let ix=0;ix<cells;ix++) {
@@ -268,7 +271,8 @@ export function createTerrain(scene, physics) {
     }
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
-    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));\n    geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
     geometry.setIndex(new THREE.BufferAttribute(indices,1)); geometry.computeVertexNormals();
     const mesh=new THREE.Mesh(geometry,material);
     mesh.position.set(wx-origin.x,0,wz-origin.z);mesh.receiveShadow=true;mesh.frustumCulled=true;root.add(mesh);
