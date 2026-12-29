@@ -2,7 +2,7 @@
 export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:true, handbrake:true,
   speedSensitiveSteering:true, weightTransfer:true, airDrag:true, independentSuspension:true,
   gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true,
-  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, snowProceduralNoise:true, proceduralNormalMaps:true, materialRoughness:true, ambientOcclusion:true };
+  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, snowProceduralNoise:true, proceduralNormalMaps:true, materialRoughness:true, ambientOcclusion:true, hdriEnvironment:true };
 export const CONFIG = {
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1.5,
   terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
