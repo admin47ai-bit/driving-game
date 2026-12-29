@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSnowNormalMap, createRoadNormalMap } from './normal-maps.js';
 import { CONFIG as C, FEATURES as F } from '../config.js';
 
 const smooth = t => t*t*(3-2*t);
@@ -41,8 +42,13 @@ const mod = (n,m) => ((n%m)+m)%m;
 export function createTerrain(scene, physics) {
   const { RAPIER, world }=physics, cfg=C.terrain, size=cfg.chunkSize, cells=cfg.cells, side=cells+1;
   const chunks=new Map(), root=new THREE.Group(), origin={x:0,z:0};
-  const material=new THREE.MeshLambertMaterial({vertexColors:true});
-  const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff});
+  const roadNormalMap=createRoadNormalMap();
+  const snowNormalMap=createSnowNormalMap();
+  roadNormalMap.wrapS=roadNormalMap.wrapT=THREE.RepeatWrapping;
+  snowNormalMap.wrapS=snowNormalMap.wrapT=THREE.RepeatWrapping;
+  roadNormalMap.anisotropy=snowNormalMap.anisotropy=16;
+  const material=new THREE.MeshLambertMaterial({vertexColors:true,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
+  const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff,normalMap:snowNormalMap,normalScale:new THREE.Vector2(0.32,0.32)});
   snowMaterial.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float snowTone;\nvarying float vSnowTone;');
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnowTone=snowTone;');
@@ -222,13 +228,13 @@ export function createTerrain(scene, physics) {
       }
       xs.push(tx+piece);
       const rows=Math.ceil(piece/rowStep),positions=new Float32Array((rows+1)*xs.length*3),tones=new Float32Array((rows+1)*xs.length),indices=new Uint32Array(rows*(xs.length-1)*6);
-      let v=0,k=0;
+      let v=0,k=0,u=0;
       for(let rz=0;rz<=rows;rz++) {
         const z=tz+Math.min(piece,rz*rowStep);
         for(let ix=0;ix<xs.length;ix++) {
           const x=xs[ix],y=heightAt(x,z)+0.025;
           positions[v++]=x-tx;positions[v++]=y;positions[v++]=z-tz;
-          tones[k++]=fbm(x*0.05,z*0.05,cfg.seed+3101);
+          tones[k++]=fbm(x*0.05,z*0.05,cfg.seed+3101);\n          uvs[u++]=x/cfg.snowNormalTile;uvs[u++]=z/cfg.snowNormalTile;
         }
       }
       let q=0;
@@ -238,7 +244,7 @@ export function createTerrain(scene, physics) {
       }
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-      geometry.setAttribute('snowTone',new THREE.BufferAttribute(tones,1));
+      geometry.setAttribute('snowTone',new THREE.BufferAttribute(tones,1));\n      geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
       geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
       const mesh=new THREE.Mesh(geometry,snowMaterial);
       mesh.position.set(tx-origin.x,0,tz-origin.z);mesh.frustumCulled=true;mesh.renderOrder=1;root.add(mesh);pieces.push(mesh);
@@ -249,11 +255,11 @@ export function createTerrain(scene, physics) {
     const key=cx+','+cz;
     if(chunks.has(key)) return;
     const wx=cx*size,wz=cz*size,vertices=new Float32Array(side*side*3),colors=new Float32Array(side*side*3);
-    const indices=new Uint32Array(cells*cells*6);
+    const indices=new Uint32Array(cells*cells*6),uvs=new Float32Array(side*side*2);
     let v=0;
     for(let iz=0;iz<side;iz++) for(let ix=0;ix<side;ix++) {
       const x=wx+ix*size/cells,z=wz+iz*size/cells,y=heightAt(x,z);
-      vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;
+      vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;\n      uvs[u++]=(x-roadCenter(z)+cfg.roadNormalTileX*0.5)/cfg.roadNormalTileX;uvs[u++]=z/cfg.roadNormalTileZ;
     }
     let p=0;
     for(let iz=0;iz<cells;iz++) for(let ix=0;ix<cells;ix++) {
@@ -262,7 +268,7 @@ export function createTerrain(scene, physics) {
     }
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
-    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));\n    geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
     geometry.setIndex(new THREE.BufferAttribute(indices,1)); geometry.computeVertexNormals();
     const mesh=new THREE.Mesh(geometry,material);
     mesh.position.set(wx-origin.x,0,wz-origin.z);mesh.receiveShadow=true;mesh.frustumCulled=true;root.add(mesh);
@@ -389,7 +395,7 @@ export function createTerrain(scene, physics) {
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
       for(const [key,chunk] of chunks) removeChunk(key,chunk);
-      scene.remove(root,particles,tracks);material.dispose();snowMaterial.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
+      scene.remove(root,particles,tracks);material.dispose();snowMaterial.dispose();roadNormalMap.dispose();snowNormalMap.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
       for(const g of Object.values(propGeometries)) g.dispose();
       rockGeometry.dispose();for(const m of [...Object.values(propMaterials),...Object.values(rockMaterials)]) m.dispose();
     }
