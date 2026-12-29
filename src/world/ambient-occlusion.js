@@ -32,13 +32,13 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
     toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1
   });
   const makeShadow = (width, length, opacity) => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length), shadowMaterial);
+    const material = shadowMaterial.clone();
+    material.opacity = opacity;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length), material);
     mesh.rotation.x = -Math.PI / 2;
     mesh.material = shadowMaterial;
     mesh.renderOrder = 1;
-    mesh.material = shadowMaterial;
     mesh.userData.baseOpacity = opacity;
-    mesh.material = shadowMaterial;
     carGroup.add(mesh);
     return mesh;
   };
@@ -83,7 +83,8 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
       shadowTexture.dispose();
       shadowMaterial.dispose();
       bodyShadow.geometry.dispose();
-      for (const shadow of wheelShadows) shadow.geometry.dispose();
+      bodyShadow.material.dispose();
+      for (const shadow of wheelShadows) { shadow.geometry.dispose(); shadow.material.dispose(); }
     }
   };
 }
