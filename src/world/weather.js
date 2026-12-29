@@ -61,8 +61,8 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     const weatherAmount=Math.max((1-t)*(a.rate>0?1:0),t*(b.rate>0?1:0));
     sun.intensity=flags.dayNight?C.environment.sunIntensity*(0.12+0.88*day):C.environment.sunIntensity;
     hemi.intensity=flags.dayNight?C.environment.hemiIntensity*(0.22+0.78*day):C.environment.hemiIntensity;
-    const azimuth=THREE.MathUtils.degToRad(C.environment.sunAzimuth), elevation=THREE.MathUtils.degToRad(C.environment.sunElevation);
-    const sunRight=Math.sin(azimuth)*C.environment.sunDistance, sunForward=Math.cos(azimuth)*C.environment.sunDistance, sunHeight=Math.sin(elevation)*C.environment.sunDistance;
+    const azimuth=THREE.MathUtils.degToRad(C.environment.sunAzimuth), sunElevation=THREE.MathUtils.degToRad(C.environment.sunElevation);
+    const sunRight=Math.sin(azimuth)*C.environment.sunDistance, sunForward=Math.cos(azimuth)*C.environment.sunDistance, sunHeight=Math.sin(sunElevation)*C.environment.sunDistance;
     sun.position.set(carGroup.position.x+sunRight,carGroup.position.y+sunHeight,carGroup.position.z+sunForward);
     sun.target.position.copy(carGroup.position);
     if(flags.dayNight) {
