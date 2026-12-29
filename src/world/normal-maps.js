@@ -34,7 +34,7 @@ export function createSnowNormalMap() {
   });
 }
 
-export function createRoadNormalMap() {
+export function createRockNormalMap() {\n  const size=256;\n  return makeNormalTexture(size,size,(x,y)=>{\n    const u=x/size,v=y/size;\n    return 0.09*Math.sin(u*Math.PI*2*7+0.7*Math.sin(v*Math.PI*2*5))\n      +0.06*Math.sin(v*Math.PI*2*11+u*Math.PI*2*3)\n      +0.025*Math.sin(u*Math.PI*2*29+v*Math.PI*2*23);\n  });\n}\n\nexport function createRoadNormalMap() {
   const width=384,height=384;
   return makeNormalTexture(width,height,(x,y)=>{
     const u=x/width*6.4,v=y/height*9.6;
