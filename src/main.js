@@ -26,7 +26,7 @@ const settings = {
 };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
+renderer.toneMappingExposure = C.environment.toneMappingExposure;
 const qualityScale = { low:0.75, medium:1, high:1.5 };
 function applyQuality() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualityScale[settings.quality]));
@@ -52,9 +52,9 @@ scene.fog = new THREE.Fog(0x9fc3df, 180, 720);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 1000);
 addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, 0.55);
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, C.environment.hemiIntensity);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffb36b, 2.4);
+const sun = new THREE.DirectionalLight(0xffb36b, C.environment.sunIntensity);
 Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, far:60 });
 sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun, sun.target);
