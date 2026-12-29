@@ -62,16 +62,10 @@ export function createTerrain(scene, physics) {
   };
   material.customProgramCacheKey=()=> 'terrain-roughness-ice-tracks-v1';
   snowMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>
-attribute float snowTone;
-varying float vSnowTone;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>
-vSnowTone=snowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>
-varying float vSnowTone;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>
-float snowShade=smoothstep(-0.35,0.35,vSnowTone);
-diffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float snowTone;\nvarying float vSnowTone;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnowTone=snowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSnowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
   };
   snowMaterial.customProgramCacheKey=()=> 'procedural-snow-tone-v1';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
