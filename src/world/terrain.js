@@ -258,7 +258,7 @@ export function createTerrain(scene, physics) {
     if(chunks.has(key)) return;
     const wx=cx*size,wz=cz*size,vertices=new Float32Array(side*side*3),colors=new Float32Array(side*side*3);
     const indices=new Uint32Array(cells*cells*6),uvs=new Float32Array(side*side*2);
-    let v=0;
+    let v=0,u=0;
     for(let iz=0;iz<side;iz++) for(let ix=0;ix<side;ix++) {
       const x=wx+ix*size/cells,z=wz+iz*size/cells,y=heightAt(x,z);
       vertices[v++]=ix*size/cells;vertices[v++]=y;vertices[v++]=iz*size/cells;
