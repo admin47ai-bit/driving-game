@@ -13,6 +13,14 @@ function noise(x, z, seed) {
   const a=hash(ix,iz,seed), b=hash(ix+1,iz,seed), c=hash(ix,iz+1,seed), d=hash(ix+1,iz+1,seed);
   return (a+(b-a)*fx)*(1-fz)+(c+(d-c)*fx)*fz;
 }
+function fbm(x,z,seed) {
+  let sum=0, amplitude=0.5, frequency=1, total=0;
+  for(let octave=0;octave<4;octave++) {
+    sum+=noise(x*frequency,z*frequency,seed+octave*1013)*amplitude;
+    total+=amplitude; amplitude*=0.5; frequency*=2;
+  }
+  return sum/total;
+}
 
 const BIOMES = [
   {name:'grassland', label:'Grassland', sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xfff1d6, fogNear:180, fogFar:720},
@@ -34,6 +42,14 @@ export function createTerrain(scene, physics) {
   const { RAPIER, world }=physics, cfg=C.terrain, size=cfg.chunkSize, cells=cfg.cells, side=cells+1;
   const chunks=new Map(), root=new THREE.Group(), origin={x:0,z:0};
   const material=new THREE.MeshLambertMaterial({vertexColors:true});
+  const snowMaterial=new THREE.MeshLambertMaterial({color:0xffffff});
+  snowMaterial.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nattribute float snowTone;\\nvarying float vSnowTone;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvSnowTone=snowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nvarying float vSnowTone;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\\nfloat snowShade=smoothstep(-0.35,0.35,vSnowTone);\\ndiffuseColor.rgb*=mix(vec3(0.82,0.88,0.93),vec3(0.98,0.99,1.0),snowShade);');
+  };
+  snowMaterial.customProgramCacheKey=()=> 'procedural-snow-tone-v1';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
   const trailColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,p])=>[name,new THREE.Color(p.trail)]));
   const colorScratch=new THREE.Color(),trailScratch=new THREE.Color();
@@ -82,26 +98,43 @@ export function createTerrain(scene, physics) {
     const length=cfg.biomeLength, shifted=z+length*0.5;
     return BIOMES[mod(Math.floor(shifted/length),BIOMES.length)];
   }
+  function roadCenter(z) { return Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11; }
+  // Shared world-space ground function: terrain, props, tracks and snow pieces sample the same surface.
+  function ground(d,s) {
+    const {x,z,roadDistance=Infinity,snowWeight=0}=d;
+    const shape=0.62*fbm(x*0.0045,z*0.0045,s)
+      +0.28*fbm(x*0.013,z*0.013,s+91)+0.10*fbm(x*0.032,z*0.032,s+173);
+    const zero=0.62*fbm(0,0,s)+0.28*fbm(0,0,s+91)+0.10*fbm(0,0,s+173);
+    const base=cfg.hillAmplitude*(shape-zero);
+    if(!F.snowProceduralNoise||snowWeight<=0) return base;
+    const blend=clamp01(cfg.snowNoiseBlend);
+    const fieldFade=smooth(clamp01((roadDistance-cfg.trailWidth-1.0)/5.0));
+    const roadFade=1-smooth(clamp01(roadDistance/Math.max(0.01,cfg.trailWidth)));
+    const drift=1.5*fbm(x*0.05,z*0.05,s+3101)+0.18*fbm(x*0.2,z*0.2,s+3203);
+    const bankStart=clamp01((roadDistance-cfg.trailWidth)/1.5);
+    const bankEnd=clamp01((roadDistance-(cfg.trailWidth+2.8))/1.4);
+    const bank=smooth(bankStart)*(1-smooth(bankEnd))*(0.4+0.6*Math.abs(fbm(x*0.11,z*0.11,s+3301)));
+    const roadMicro=0.02*fbm(x*0.14,z*0.14,s+3407)*roadFade;
+    return base+snowWeight*blend*(drift*fieldFade+bank+roadMicro);
+  }
   function heightAt(x,z) {
-    const seed=cfg.seed;
-    const shape=(x,z)=>0.62*noise(x*0.0045,z*0.0045,seed)
-      +0.28*noise(x*0.013,z*0.013,seed+91)+0.10*noise(x*0.032,z*0.032,seed+173);
-    const base=cfg.hillAmplitude*(shape(x,z)-shape(0,0));
-    const weights=F.biomeTerrain?biomeWeights(z):[];
-    let dunes=0,forestRoll=0,mountain=0;
+    const seed=cfg.seed,weights=F.biomeTerrain?biomeWeights(z):[];
+    let dunes=0,forestRoll=0,mountain=0,snowWeight=0;
     for(const [index,w] of weights) {
       const name=BIOMES[index].name;
+      if(name==='snow') snowWeight+=w;
       if(name==='desert') dunes+=w*(1.4*Math.sin(x*0.014+z*0.006)+0.7*Math.sin(x*0.027-z*0.009));
       if(name==='forest') forestRoll+=w*1.5*noise(x*0.021,z*0.021,seed+2401);
       if(name==='mountains') mountain+=w*(6.5*Math.max(0,noise(x*0.009,z*0.009,seed+2701))+1.4*noise(x*0.035,z*0.035,seed+2801));
     }
+    const roadDistance=Math.abs(x-roadCenter(z));
+    const base=ground({x,z,roadDistance,snowWeight},seed);
     const broad=noise(x*0.006,z*0.006,seed+401);
     const rockRoughness=Math.max(0,broad-0.38)*noise(x*0.075,z*0.075,seed+1901)*0.7;
     return base+dunes+forestRoll+mountain+rockRoughness;
   }
   function trailAt(x,z) {
-    const center=Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
-    return clamp01((cfg.trailWidth-Math.abs(x-center))/Math.max(0.001,cfg.trailWidth));
+    return clamp01((cfg.trailWidth-Math.abs(x-roadCenter(z)))/Math.max(0.001,cfg.trailWidth));
   }
   function surfaceNameFor(biome,broad,detail,frost) {
     if(!F.biomeTerrain) return frost>0.72?'ice':broad<-.34?'sand':broad>.38?'rock':detail>.28?'mud':'grass';
@@ -177,6 +210,43 @@ export function createTerrain(scene, physics) {
     }
   }
 
+  let playerChunkX=0,playerChunkZ=0;
+  function addSnowPieces(cx,cz) {
+    const pieces=[],piece=cfg.snowPieceSize||40,near=Math.max(Math.abs(cx-playerChunkX),Math.abs(cz-playerChunkZ))<=1;
+    const rowStep=near?cfg.snowNearRowStep:cfg.snowFarRowStep;
+    const pointStep=near?cfg.snowNearPointStep:cfg.snowFarPointStep;
+    const baseX=cx*size,baseZ=cz*size,across=Math.ceil(size/piece);
+    for(let pz=0;pz<across;pz++) for(let px=0;px<across;px++) {
+      const tx=baseX+px*piece,tz=baseZ+pz*piece,mid=tz+piece*0.5,center=roadCenter(mid),xs=[];
+      for(let x=tx;x<tx+piece-0.001;) {
+        xs.push(x);
+        x+=Math.abs(x-center)<=6?cfg.snowNearPointStep:pointStep;
+      }
+      xs.push(tx+piece);
+      const rows=Math.ceil(piece/rowStep),positions=new Float32Array((rows+1)*xs.length*3),tones=new Float32Array((rows+1)*xs.length),indices=new Uint32Array(rows*(xs.length-1)*6);
+      let v=0,k=0;
+      for(let rz=0;rz<=rows;rz++) {
+        const z=tz+Math.min(piece,rz*rowStep);
+        for(let ix=0;ix<xs.length;ix++) {
+          const x=xs[ix],y=heightAt(x,z)+0.025;
+          positions[v++]=x-tx;positions[v++]=y;positions[v++]=z-tz;
+          tones[k++]=fbm(x*0.05,z*0.05,cfg.seed+3101);
+        }
+      }
+      let q=0;
+      for(let rz=0;rz<rows;rz++) for(let ix=0;ix<xs.length-1;ix++) {
+        const a=rz*xs.length+ix,b=a+1,c=a+xs.length,d=c+1;
+        indices[q++]=a;indices[q++]=c;indices[q++]=b;indices[q++]=b;indices[q++]=c;indices[q++]=d;
+      }
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+      geometry.setAttribute('snowTone',new THREE.BufferAttribute(tones,1));
+      geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
+      const mesh=new THREE.Mesh(geometry,snowMaterial);
+      mesh.position.set(tx-origin.x,0,tz-origin.z);mesh.frustumCulled=true;mesh.renderOrder=1;root.add(mesh);pieces.push(mesh);
+    }
+    return pieces;
+  }
   function addChunk(cx,cz) {
     const key=cx+','+cz;
     if(chunks.has(key)) return;
@@ -200,8 +270,9 @@ export function createTerrain(scene, physics) {
     mesh.position.set(wx-origin.x,0,wz-origin.z);mesh.receiveShadow=true;mesh.frustumCulled=true;root.add(mesh);
     const biome=biomeAt(wz+size*0.5);
     addProps(mesh,cx,cz,biome);
+    const snowMeshes=biome.name==='snow'?addSnowPieces(cx,cz):[];
     const collider=world.createCollider(RAPIER.ColliderDesc.trimesh(vertices,indices).setTranslation(wx-origin.x,0,wz-origin.z));
-    const chunk={mesh,geometry,collider,cx,cz};
+    const chunk={mesh,geometry,collider,cx,cz,snowMeshes};
     chunks.set(key,chunk);
     recolorChunk(chunk);
   }
@@ -216,12 +287,13 @@ export function createTerrain(scene, physics) {
     colors.needsUpdate=true;
   }
   function removeChunk(key,chunk) {
-    root.remove(chunk.mesh);chunk.geometry.dispose();world.removeCollider(chunk.collider,true);chunks.delete(key);
+    root.remove(chunk.mesh);chunk.geometry.dispose();for(const snow of chunk.snowMeshes){root.remove(snow);snow.geometry.dispose();}world.removeCollider(chunk.collider,true);chunks.delete(key);
   }
   let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain;
   function update(body) {
     const pos=body.translation(),worldX=pos.x+origin.x,worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size),centerZ=Math.floor(worldZ/size),radius=cfg.loadRadius;
+    playerChunkX=centerX;playerChunkZ=centerZ;
     if(F.terrainStreaming) {
       for(let z=centerZ-radius;z<=centerZ+radius;z++) for(let x=centerX-radius;x<=centerX+radius;x++) addChunk(x,z);
       for(const [key,chunk] of chunks) if(Math.abs(chunk.cx-centerX)>radius||Math.abs(chunk.cz-centerZ)>radius) removeChunk(key,chunk);
@@ -247,6 +319,7 @@ export function createTerrain(scene, physics) {
         particleGeometry.attributes.position.needsUpdate=true;trackGeometry.attributes.position.needsUpdate=true;
         for(const chunk of chunks.values()) {
           chunk.mesh.position.x-=sx;chunk.mesh.position.z-=sz;
+          for(const snow of chunk.snowMeshes){snow.position.x-=sx;snow.position.z-=sz;}
           const cp=chunk.collider.translation();chunk.collider.setTranslation({x:cp.x-sx,y:cp.y,z:cp.z-sz});
         }
       }
