@@ -37,6 +37,7 @@ export function createTerrain(scene, physics) {
   rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
   roadNormalMap.anisotropy=rockNormalMap.anisotropy=16;
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:cfg.roadRoughness,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
+  const roadMaterial=new THREE.MeshStandardMaterial({color:0x817967,roughness:0.92,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.34,0.34)});
   material.onBeforeCompile=shader=>{
     shader.uniforms.roughnessDetailEnabled={value:F.materialRoughness?1:0};
     roughnessUniform=shader.uniforms.roughnessDetailEnabled;
@@ -92,7 +93,20 @@ export function createTerrain(scene, physics) {
     const length=cfg.biomeLength, shifted=z+length*0.5;
     return BIOMES[mod(Math.floor(shifted/length),BIOMES.length)];
   }
-  function roadCenter(z) { return Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11; }
+  // Deterministic, smooth mountain route centreline and elevation. The zero point stays at the existing spawn.
+  const roadHalfWidth=cfg.roadWidth*0.5;
+  const roadCenterBase=42*noise(0,0,cfg.seed+5101)+18*noise(0,0,cfg.seed+5102)+6*noise(0,0,cfg.seed+5103);
+  function roadCenter(z) {
+    return 42*noise(0,z*0.0015,cfg.seed+5101)+18*noise(0,z*0.0045,cfg.seed+5102)+6*noise(0,z*0.012,cfg.seed+5103)-roadCenterBase;
+  }
+  const roadElevationBase=34*noise(0,0,cfg.seed+5201)+20*noise(0,0,cfg.seed+5202)+5*noise(0,0,cfg.seed+5203)+0.13*noise(0,0,cfg.seed+5204)+0.045*noise(0,0,cfg.seed+5205);
+  function roadElevation(z) {
+    const broad=34*noise(0,z*0.00075,cfg.seed+5201);
+    const climb=20*noise(0,z*0.0022,cfg.seed+5202);
+    const rough=5*noise(0,z*0.008,cfg.seed+5203);
+    const bumps=0.13*noise(0,z*0.045,cfg.seed+5204)+0.045*noise(0,z*0.12,cfg.seed+5205);
+    return broad+climb+rough+bumps-roadElevationBase;
+  }
   // Shared world-space ground function: terrain, props and tracks sample the same surface.
   function ground(x,z,s) {
     const shape=0.62*noise(x*0.0045,z*0.0045,s)
@@ -112,7 +126,11 @@ export function createTerrain(scene, physics) {
     const base=ground(x,z,seed);
     const broad=noise(x*0.006,z*0.006,seed+401);
     const rockRoughness=Math.max(0,broad-0.38)*noise(x*0.075,z*0.075,seed+1901)*0.7;
-    return base+dunes+forestRoll+mountain+rockRoughness;
+    const natural=base+dunes+forestRoll+mountain+rockRoughness;
+    const distance=Math.abs(x-roadCenter(z));
+    const shoulder=clamp01(1-(distance-roadHalfWidth)/cfg.roadShoulderBlend);
+    const roadBlend=smooth(shoulder);
+    return natural+(roadElevation(z)-natural)*roadBlend;
   }
   function trailAt(x,z) {
     return clamp01((cfg.trailWidth-Math.abs(x-roadCenter(z)))/Math.max(0.001,cfg.trailWidth));
@@ -213,7 +231,39 @@ export function createTerrain(scene, physics) {
     const biome=biomeAt(wz+size*0.5);
     addProps(mesh,cx,cz,biome);
     const collider=world.createCollider(RAPIER.ColliderDesc.trimesh(vertices,indices).setTranslation(wx-origin.x,0,wz-origin.z));
-    const chunk={mesh,geometry,collider,cx,cz};
+    let roadGeometry=null,roadCollider=null;
+    // One detailed road ribbon per longitudinal terrain chunk; its collision stays aligned with the visible surface.
+    if(cx===Math.floor(roadCenter(wz+size*0.5)/size)) {
+      const rows=Math.max(2,Math.ceil(size/cfg.roadSampleSpacing));
+      const roadVertices=new Float32Array((rows+1)*2*3),roadUvs=new Float32Array((rows+1)*2*2);
+      const roadIndices=new Uint32Array(rows*6);
+      let rv=0,ru=0,ri=0;
+      for(let row=0;row<=rows;row++) {
+        const z=wz+size*row/rows,center=roadCenter(z);
+        const dx=(roadCenter(z+1)-roadCenter(z-1))*0.5,inv=1/Math.sqrt(1+dx*dx);
+        const nx=inv,nz=-dx*inv;
+        for(let sideIndex=0;sideIndex<2;sideIndex++) {
+          const side=sideIndex===0?-1:1,px=center+nx*side*roadHalfWidth,pz=z+nz*side*roadHalfWidth;
+          roadVertices[rv++]=px-wx;roadVertices[rv++]=roadElevation(pz)+0.035;roadVertices[rv++]=pz-wz;
+          roadUvs[ru++]=sideIndex;roadUvs[ru++]=z/6.4;
+        }
+        if(row<rows) {
+          const a=row*2,b=a+1,c=a+2,d=a+3;
+          roadIndices[ri++]=a;roadIndices[ri++]=c;roadIndices[ri++]=b;
+          roadIndices[ri++]=b;roadIndices[ri++]=c;roadIndices[ri++]=d;
+        }
+      }
+      roadGeometry=new THREE.BufferGeometry();
+      roadGeometry.setAttribute('position',new THREE.BufferAttribute(roadVertices,3));
+      roadGeometry.setAttribute('uv',new THREE.BufferAttribute(roadUvs,2));
+      roadGeometry.setIndex(new THREE.BufferAttribute(roadIndices,1));
+      roadGeometry.computeVertexNormals();
+      const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
+      roadMesh.receiveShadow=true;roadMesh.castShadow=false;roadMesh.visible=F.mountainRoad;mesh.add(roadMesh);
+      roadCollider=world.createCollider(RAPIER.ColliderDesc.trimesh(roadVertices,roadIndices).setTranslation(wx-origin.x,0,wz-origin.z));
+      roadCollider.setEnabled(F.mountainRoad);
+    }
+    const chunk={mesh,geometry,collider,roadGeometry,roadCollider,roadMesh:roadGeometry?mesh.children[mesh.children.length-1]:null,cx,cz};
     chunks.set(key,chunk);
     recolorChunk(chunk);
   }
@@ -228,9 +278,9 @@ export function createTerrain(scene, physics) {
     colors.needsUpdate=true;
   }
   function removeChunk(key,chunk) {
-    root.remove(chunk.mesh);chunk.geometry.dispose();world.removeCollider(chunk.collider,true);chunks.delete(key);
+    root.remove(chunk.mesh);chunk.geometry.dispose();if(chunk.roadGeometry)chunk.roadGeometry.dispose();world.removeCollider(chunk.collider,true);if(chunk.roadCollider)world.removeCollider(chunk.roadCollider,true);chunks.delete(key);
   }
-  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain;
+  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain, roadEnabled=F.mountainRoad;
   function update(body) {
     const pos=body.translation(),worldX=pos.x+origin.x,worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size),centerZ=Math.floor(worldZ/size),radius=cfg.loadRadius;
@@ -247,7 +297,8 @@ export function createTerrain(scene, physics) {
       trailEnabled=F.visibleTrail;
       for(const chunk of chunks.values()) recolorChunk(chunk);
     }
-    if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) child.visible=propsEnabled; }
+    if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) if(child!==chunk.roadMesh) child.visible=propsEnabled; }
+    if(roadEnabled!==F.mountainRoad) { roadEnabled=F.mountainRoad; for(const chunk of chunks.values()) { if(chunk.roadMesh)chunk.roadMesh.visible=roadEnabled; if(chunk.roadCollider)chunk.roadCollider.setEnabled(roadEnabled); } }
     let sx=0,sz=0;
     if(F.floatingOrigin&&(Math.abs(pos.x)>cfg.rebaseDistance||Math.abs(pos.z)>cfg.rebaseDistance)) {
       sx=Math.trunc(pos.x/size)*size;sz=Math.trunc(pos.z/size)*size;
@@ -261,6 +312,7 @@ export function createTerrain(scene, physics) {
         for(const chunk of chunks.values()) {
           chunk.mesh.position.x-=sx;chunk.mesh.position.z-=sz;
           const cp=chunk.collider.translation();chunk.collider.setTranslation({x:cp.x-sx,y:cp.y,z:cp.z-sz});
+          if(chunk.roadCollider){const rp=chunk.roadCollider.translation();chunk.roadCollider.setTranslation({x:rp.x-sx,y:rp.y,z:rp.z-sz});}
         }
       }
     }
@@ -325,11 +377,12 @@ export function createTerrain(scene, physics) {
       material.needsUpdate=true;for(const rockMaterial of Object.values(rockMaterials)) rockMaterial.needsUpdate=true;
     },
     setRoughnessEnabled(enabled){if(roughnessUniform) roughnessUniform.value=enabled?1:0;},
+    setMountainRoadEnabled(enabled){roadEnabled=!!enabled;for(const chunk of chunks.values()){if(chunk.roadMesh)chunk.roadMesh.visible=roadEnabled;if(chunk.roadCollider)chunk.roadCollider.setEnabled(roadEnabled);}},
     heightAt(x,z){return heightAt(x+origin.x,z+origin.z);},
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
       for(const [key,chunk] of chunks) removeChunk(key,chunk);
-      scene.remove(root,particles,tracks);material.dispose();roadNormalMap.dispose();rockNormalMap.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
+      scene.remove(root,particles,tracks);material.dispose();roadMaterial.dispose();roadNormalMap.dispose();rockNormalMap.dispose();particleGeometry.dispose();particleMaterial.dispose();trackGeometry.dispose();trackMaterial.dispose();
       for(const g of Object.values(propGeometries)) g.dispose();
       rockGeometry.dispose();for(const m of [...Object.values(propMaterials),...Object.values(rockMaterials)]) m.dispose();
     }
