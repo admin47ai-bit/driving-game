@@ -162,27 +162,23 @@ export function createTerrain(scene, physics) {
     return broad<-.5?'sand':detail>.5?'mud':broad>.62?'rock':'grass';
   }
   function surfaceAt(x,z) {
-    const from=BIOMES[biomeTransition.from].name,to=BIOMES[biomeTransition.to].name;
+    // Surface identity follows the biome under the vehicle, never the global time-cycle target.
+    const localBiome=F.biomeTerrain?biomeAt(z).name:'grassland';
     const broad=noise(x*0.006,z*0.006,cfg.seed+401),detail=noise(x*0.018,z*0.018,cfg.seed+907),frost=noise(x*0.011,z*0.011,cfg.seed+1301);
-    const a=surfaceData[surfaceNameFor(from,broad,detail,frost)],b=surfaceData[surfaceNameFor(to,broad,detail,frost)],t=biomeTransition.blend;
-    blendedSurface.name=t<0.5?a.name:b.name;
-    blendedSurface.grip=(a.grip+(b.grip-a.grip)*t)*weatherGrip;
-    blendedSurface.rolling=(a.rolling+(b.rolling-a.rolling)*t)*weatherRolling;
-    const sinkA=a.name==='sand'?0.72:a.name==='mud'?0.62:1;
-    const sinkB=b.name==='sand'?0.72:b.name==='mud'?0.62:1;
-    blendedSurface.sink=sinkA+(sinkB-sinkA)*t;
-    const travelA=a.name==='sand'?0.08:a.name==='mud'?0.12:0;
-    const travelB=b.name==='sand'?0.08:b.name==='mud'?0.12:0;
-    blendedSurface.travel=travelA+(travelB-travelA)*t;
+    const value=surfaceData[surfaceNameFor(localBiome,broad,detail,frost)];
+    blendedSurface.name=value.name;
+    blendedSurface.grip=value.grip*weatherGrip;
+    blendedSurface.rolling=value.rolling*weatherRolling;
+    blendedSurface.sink=value.name==='sand'?0.72:value.name==='mud'?0.62:1;
+    blendedSurface.travel=value.name==='sand'?0.08:value.name==='mud'?0.12:0;
     return blendedSurface;
   }
   function colorFor(biome,surface,x,z) {
-    const from=BIOMES[biomeTransition.from].name,to=BIOMES[biomeTransition.to].name;
-    colorScratch.copy(paletteColors[from][surface.name]||paletteColors[from].grass);
-    colorScratch.lerp(paletteColors[to][surface.name]||paletteColors[to].grass,biomeTransition.blend);
+    const localName=F.biomeTerrain?biome.name:'grassland';
+    colorScratch.copy(paletteColors[localName][surface.name]||paletteColors[localName].grass);
     if(F.visibleTrail) {
       const strength=trailAt(x,z)*cfg.trailStrength;
-      if(strength>0) { trailScratch.copy(trailColors[from]).lerp(trailColors[to],biomeTransition.blend); colorScratch.lerp(trailScratch,strength); }
+      if(strength>0) colorScratch.lerp(trailColors[localName],strength);
     }
     return colorScratch;
   }
