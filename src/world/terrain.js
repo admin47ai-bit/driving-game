@@ -21,10 +21,10 @@ const BIOMES = [
   {name:'mountains', label:'Rocky Mountains', sky:0xaab7c2, fog:0xaab7c2, hemi:0xd9e1e8, ground:0x62666b, sun:0xf0e8d8, fogNear:190, fogFar:760}
 ];
 const BIOME_COLORS = {
-  grassland:{grass:0x71805b,sand:0xb99b62,ice:0xa8c6d0,mud:0x514536,rock:0x77736a,trail:0xc0ad7d},
-  desert:{grass:0xa49a60,sand:0xc9a15e,ice:0xb9c8c8,mud:0x806044,rock:0x927858,trail:0x87643e},
-  forest:{grass:0x526b47,sand:0x8c805e,ice:0xa7b7b4,mud:0x46513c,rock:0x66675f,trail:0xb1a17b},
-  mountains:{grass:0x777d70,sand:0x9c927f,ice:0xb9cbd5,mud:0x68675f,rock:0x777b7d,trail:0xc1bdb1}
+  grassland:{grass:0x71805b,sand:0xb99b62,mud:0x514536,rock:0x77736a,trail:0xc0ad7d},
+  desert:{grass:0xa49a60,sand:0xc9a15e,mud:0x806044,rock:0x927858,trail:0x87643e},
+  forest:{grass:0x526b47,sand:0x8c805e,mud:0x46513c,rock:0x66675f,trail:0xb1a17b},
+  mountains:{grass:0x777d70,sand:0x9c927f,mud:0x68675f,rock:0x777b7d,trail:0xc1bdb1}
 };
 const mod = (n,m) => ((n%m)+m)%m;
 
@@ -37,11 +37,21 @@ export function createTerrain(scene, physics) {
   rockNormalMap.wrapS=rockNormalMap.wrapT=THREE.RepeatWrapping;
   roadNormalMap.anisotropy=rockNormalMap.anisotropy=16;
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:cfg.roadRoughness,normalMap:roadNormalMap,normalScale:new THREE.Vector2(0.28,0.28)});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.roughnessDetailEnabled={value:F.materialRoughness?1:0};
+    roughnessUniform=shader.uniforms.roughnessDetailEnabled;
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRoadUv;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRoadUv=uv;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRoadUv;\nuniform float roughnessDetailEnabled;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(roughnessDetailEnabled>0.5){float treadDistance=min(abs(vRoadUv.x-0.375),abs(vRoadUv.x-0.625));float treadMask=(1.0-smoothstep(0.012,0.03,treadDistance));roughnessFactor=mix(roughnessFactor,0.5,treadMask*0.8);}');
+  };
+  material.customProgramCacheKey=()=> 'terrain-roughness-tire-tracks-v2';
   const surfaceData=Object.fromEntries(Object.entries(cfg.surfaces).map(([name,values])=>[name,{name,...values}]));
   const trailColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,p])=>[name,new THREE.Color(p.trail)]));
   const colorScratch=new THREE.Color();
   const paletteColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,palette])=>[name,Object.fromEntries(Object.entries(palette).map(([key,hex])=>[key,new THREE.Color(hex)]))]));
   const biomeTransition={from:0,to:0,blend:0};
+  let roughnessUniform=null;
   const blendedSurface={name:'grass',grip:1,rolling:1,sink:1,travel:0};
   let weatherGrip=1,weatherRolling=1;
   const propGeometries={
@@ -84,7 +94,7 @@ export function createTerrain(scene, physics) {
     return BIOMES[mod(Math.floor(shifted/length),BIOMES.length)];
   }
   function roadCenter(z) { return Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11; }
-  // Shared world-space ground function: terrain, props, tracks and snow pieces sample the same surface.
+  // Shared world-space ground function: terrain, props and tracks sample the same surface.
   function ground(x,z,s) {
     const shape=0.62*noise(x*0.0045,z*0.0045,s)
       +0.28*noise(x*0.013,z*0.013,s+91)+0.10*noise(x*0.032,z*0.032,s+173);
@@ -100,7 +110,6 @@ export function createTerrain(scene, physics) {
       if(name==='forest') forestRoll+=w*1.5*noise(x*0.021,z*0.021,seed+2401);
       if(name==='mountains') mountain+=w*(6.5*Math.max(0,noise(x*0.009,z*0.009,seed+2701))+1.4*noise(x*0.035,z*0.035,seed+2801));
     }
-    const roadDistance=Math.abs(x-roadCenter(z));
     const base=ground(x,z,seed);
     const broad=noise(x*0.006,z*0.006,seed+401);
     const rockRoughness=Math.max(0,broad-0.38)*noise(x*0.075,z*0.075,seed+1901)*0.7;
@@ -152,7 +161,7 @@ export function createTerrain(scene, physics) {
         const x=cx*size+rx*size,z=cz*size+rz*size;
         if(trailAt(x,z)>0.12) continue;
         const y=heightAt(x,z);
-        dummy.position.set(rx*size,y+(name==='desert'?1.6:name==='snow'?2.5:name==='forest'?2.7:1.9),rz*size);
+        dummy.position.set(rx*size,y+(name==='desert'?1.6:name==='forest'?2.7:1.9),rz*size);
         dummy.rotation.set(0,rx*6.28,0);
         const s=0.65+Math.abs(hash(i,cx+cz,cfg.seed+701))*0.75;
         dummy.scale.set(s,s,s); dummy.updateMatrix(); plants.setMatrixAt(count++,dummy.matrix);
