@@ -5,7 +5,8 @@ const {start:LAKE_START,end:LAKE_END,halfWidth:LAKE_HALF_WIDTH,roadHalfWidth:ROA
 const roadCenter=z=>Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
 
 export function createPlanarLake({scene,renderer,camera,quality='medium'}) {
-  const target=new THREE.WebGLRenderTarget(quality==='high'?Math.round(REFLECTION_SIZE*1.5):REFLECTION_SIZE,quality==='high'?768:512,{
+  const resolution=quality==='high'?Math.round(REFLECTION_SIZE*1.5):REFLECTION_SIZE;
+  const target=new THREE.WebGLRenderTarget(resolution,resolution,{
     depthBuffer:true,stencilBuffer:false
   });
   target.texture.colorSpace=THREE.SRGBColorSpace;
@@ -37,12 +38,13 @@ export function createPlanarLake({scene,renderer,camera,quality='medium'}) {
   geometry.computeVertexNormals();
   const material=new THREE.ShaderMaterial({
     uniforms:{reflectionMap:{value:target.texture},reflectionStrength:{value:0.88},waterTint:{value:new THREE.Color(0x344e5d)},time:{value:0},textureMatrix:{value:new THREE.Matrix4()}},
-    vertexShader:`varying vec4 vReflect;
+    vertexShader:`uniform mat4 textureMatrix;
+varying vec4 vReflect;
 varying vec2 vUv;
 void main(){
   vUv=uv;
   vec4 worldPosition=modelMatrix*vec4(position,1.0);
-  vReflect=projectionMatrix*viewMatrix*worldPosition;
+  vReflect=textureMatrix*worldPosition;
   gl_Position=projectionMatrix*viewMatrix*worldPosition;
 }`,
     fragmentShader:`uniform sampler2D reflectionMap;
@@ -92,6 +94,8 @@ void main(){
     mirrorCamera.projectionMatrix.copy(camera.projectionMatrix);
     mirrorCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     mirrorCamera.updateMatrixWorld(true);
+    textureMatrix.copy(biasMatrix).multiply(mirrorCamera.projectionMatrix).multiply(mirrorCamera.matrixWorldInverse);
+    material.uniforms.textureMatrix.value.copy(textureMatrix);
     const previousTarget=renderer.getRenderTarget();
     const previousXr=renderer.xr.enabled;
     water.visible=false;
