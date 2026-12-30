@@ -49,7 +49,6 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
     const width = Math.max(1, Math.floor(innerWidth));
     const height = Math.max(1, Math.floor(innerHeight));
     composer.setSize(width, height);
-    gtaoPass.setSize(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5)));
   }
   function update(model) {
     for (let i = 0; i < wheelShadows.length; i++) {
@@ -70,6 +69,8 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
   addEventListener('resize', resize);
   return {
     composer,
+    depthTexture: gtaoPass.depthTexture,
+    insertPass(pass) { composer.insertPass(pass, composer.passes.length - 1); },
     update,
     render() { composer.render(); },
     setEnabled,
