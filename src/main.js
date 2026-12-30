@@ -86,6 +86,7 @@ debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEn
 debugGui.add(F,'volumetricLighting').name('Volumetric lighting').onChange(value=>volumetric.setEnabled(value));
 debugGui.add(F,'motionBlur').name('Motion blur').onChange(value=>motionBlur.setEnabled(value));
 debugGui.add(F,'finalColorGrade').name('Final color grade').onChange(value=>colorGrade.setEnabled(value));
+debugGui.add(F,'mountainRoad').name('Mountain road geometry').onChange(value=>terrain.setMountainRoadEnabled(value));
 debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
 debugGui.close();
 
