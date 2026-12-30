@@ -2,10 +2,10 @@
 export const FEATURES = { engineAndGears:true, automaticGearbox:true, brakes:true, handbrake:true,
   speedSensitiveSteering:true, weightTransfer:true, airDrag:true, independentSuspension:true,
   gamepad:true, cockpitCamera:false, speedometer:true, carModel:true, shadows:true,
-  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, proceduralNormalMaps:true, materialRoughness:true, ambientOcclusion:true, hdriEnvironment:true };
+  terrainStreaming:true, floatingOrigin:true, surfaceEffects:true, biomeProps:true, biomeEnvironment:true, biomeTerrain:true, visibleTrail:true, biomeTransitions:true, dayNightCycle:true, headlights:true, weatherEffects:true, weatherGrip:true, audioSystem:true, proceduralNormalMaps:true, materialRoughness:true, ambientOcclusion:true, hdriEnvironment:true, planarLake:true };
 export const CONFIG = {
   environment: { toneMappingExposure:0.9, sunIntensity:2.4, hemiIntensity:0.55, sunAzimuth:15, sunElevation:10, sunDistance:90, environmentIntensity:0.9, skyRadius:900, skyTint:0.28, nightSkyBrightness:0.35 },
-  shadows: { mapSize:4096, extent:75, near:1, far:260, radius:2, bias:-0.00015, normalBias:0.025 },
+  shadows: { mapSize:4096, extent:75, near:1, far:260, radius:2, bias:-0.00015, normalBias:0.025 },\n  lake: { start:1200, end:1400, halfWidth:70, roadHalfWidth:8, level:0.045, reflectionSize:512 },
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1.5,
   terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
             hillAmplitude:7.5, trailWidth:7.5, trailStrength:0.98, biomeLength:1800, biomeBlend:100, roadNormalTileX:6.4, roadNormalTileZ:9.6, trackRoughness:0.5, rockRoughness:0.9, roadRoughness:0.9, grip:1.1,
