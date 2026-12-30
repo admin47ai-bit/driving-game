@@ -96,6 +96,41 @@ let weatherState = { type:'clear', time:'09:00', headlights:false, gripMultiplie
 const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xffb36b, near:180, far:720 };
 const environmentScratch = new THREE.Color();
 const $ = id => document.getElementById(id);
+const mapCanvas=$('mini-map'),mapContext=mapCanvas.getContext('2d');
+let lakeWaypoint=false;
+const mapLakeZ=(C.lake.start+C.lake.end)*0.5;
+const mapLakeX=z=>Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
+const mapRange=650;
+function drawMiniMap(playerX,playerZ,yaw) {
+  const ctx=mapContext,w=mapCanvas.width,h=mapCanvas.height,cx=w*0.5,cy=h*0.53,scale=(w*0.43)/mapRange;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='rgba(12,27,40,0.92)';ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.13)';ctx.lineWidth=1;
+  for(let r=1;r<=3;r++){ctx.beginPath();ctx.arc(cx,cy,r*w*0.13,0,Math.PI*2);ctx.stroke();}
+  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(cx+i*w*0.16,cy-150);ctx.lineTo(cx+i*w*0.16,cy+150);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-150,cy+i*w*0.16);ctx.lineTo(cx+150,cy+i*w*0.16);ctx.stroke();}
+  const lakeX=mapLakeX(mapLakeZ),dx=lakeX-playerX,dz=mapLakeZ-playerZ;
+  const lx=cx+dx*scale,ly=cy-dz*scale;
+  const left=cx+(mapLakeX(C.lake.start)-playerX)*scale;
+  const right=cx+(mapLakeX(C.lake.end)-playerX)*scale;
+  const top=cy-(C.lake.end-playerZ)*scale,bottom=cy-(C.lake.start-playerZ)*scale;
+  ctx.fillStyle='rgba(83,164,194,0.72)';
+  ctx.beginPath();ctx.moveTo(left-70*scale,top);ctx.lineTo(left+70*scale,top);ctx.lineTo(right+70*scale,bottom);ctx.lineTo(right-70*scale,bottom);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#e8c18a';ctx.lineWidth=3;ctx.beginPath();
+  for(let z=C.lake.start;z<=C.lake.end;z+=5){const x=cx+(mapLakeX(z)-playerX)*scale,y=cy-(z-playerZ)*scale;if(z===C.lake.start)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('N',cx,23);
+  if(lakeWaypoint){
+    const a=Math.atan2(ly-cy,lx-cx);
+    ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(lx,ly);ctx.stroke();ctx.setLineDash([]);
+    ctx.save();ctx.translate(lx,ly);ctx.rotate(a);ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(8,8);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.restore();
+  }
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e67e22';ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(yaw)*18,cy-Math.cos(yaw)*18);ctx.stroke();
+  const distance=Math.hypot(dx,dz);
+  $('map-distance').textContent=distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(1)+' km';
+  $('map-hint').textContent=lakeWaypoint?'NAVIGATING TO LAKE':'CLICK TO NAVIGATE';
+}
+$('mini-map-wrap').addEventListener('click',()=>{lakeWaypoint=!lakeWaypoint;});
 function persistSettings() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...stored, settings })); } catch {}
 }
@@ -186,6 +221,11 @@ renderer.setAnimationLoop(now => {
     model.group.position.lerpVectors(prevP,nowP,acc/C.step);
     model.group.quaternion.slerpQuaternions(prevQ,nowQ,acc/C.step);
     model.update(car);
+    const mapPosition=car.body.translation();
+    const mapOrigin=terrain.origin;
+    const mapRotation=car.body.rotation();
+    const mapYaw=Math.atan2(2*(mapRotation.x*mapRotation.z+mapRotation.w*mapRotation.y),1-2*(mapRotation.x*mapRotation.x+mapRotation.y*mapRotation.y));
+    drawMiniMap(mapPosition.x+mapOrigin.x,mapPosition.z+mapOrigin.z,mapYaw);
     ambientOcclusion.update(model);
     model.group.visible=F.carModel||F.cockpitCamera;
     model.outside.visible=!F.cockpitCamera; model.inside.visible=F.cockpitCamera;
