@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { CONFIG as C } from '../config.js';
 
-const LAKE_START=1200, LAKE_END=1400, LAKE_HALF_WIDTH=70, ROAD_HALF_WIDTH=8;
+const {start:LAKE_START,end:LAKE_END,halfWidth:LAKE_HALF_WIDTH,roadHalfWidth:ROAD_HALF_WIDTH,level:LAKE_LEVEL,reflectionSize:REFLECTION_SIZE}=C.lake;
 const roadCenter=z=>Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
 
 export function createPlanarLake({scene,renderer,camera,quality='medium'}) {
-  const target=new THREE.WebGLRenderTarget(quality==='high'?768:512,quality==='high'?768:512,{
+  const target=new THREE.WebGLRenderTarget(quality==='high'?Math.round(REFLECTION_SIZE*1.5):REFLECTION_SIZE,quality==='high'?768:512,{
     depthBuffer:true,stencilBuffer:false
   });
   target.texture.colorSpace=THREE.SRGBColorSpace;
@@ -22,7 +22,7 @@ export function createPlanarLake({scene,renderer,camera,quality='medium'}) {
       const center=roadCenter(z);
       const inner=center+side*ROAD_HALF_WIDTH;
       const outer=center+side*LAKE_HALF_WIDTH;
-      positions.push(inner,0.045,z,outer,0.045,z);
+      positions.push(inner,LAKE_LEVEL,z,outer,LAKE_LEVEL,z);
       uvs.push(0,i/segments,1,i/segments);
       if(i<segments) {
         const a=start+i*2,b=a+1,c=a+2,d=a+3;
@@ -36,7 +36,7 @@ export function createPlanarLake({scene,renderer,camera,quality='medium'}) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const material=new THREE.ShaderMaterial({
-    uniforms:{reflectionMap:{value:target.texture},reflectionStrength:{value:0.88},waterTint:{value:new THREE.Color(0x344e5d)},time:{value:0}},
+    uniforms:{reflectionMap:{value:target.texture},reflectionStrength:{value:0.88},waterTint:{value:new THREE.Color(0x344e5d)},time:{value:0},textureMatrix:{value:new THREE.Matrix4()}},
     vertexShader:`varying vec4 vReflect;
 varying vec2 vUv;
 void main(){
@@ -71,7 +71,7 @@ void main(){
   water.renderOrder=2;
   group.add(water);
   scene.add(group);
-  const planeY=0.045;
+  const planeY=LAKE_LEVEL;\n  const textureMatrix=new THREE.Matrix4();\n  const biasMatrix=new THREE.Matrix4().set(\n    0.5,0,0,0.5, 0,0.5,0,0.5, 0,0,0.5,0.5, 0,0,0,1\n  );
   let enabled=true,disposed=false,lastRender=0;
   const worldDirection=new THREE.Vector3(),worldUp=new THREE.Vector3(),lookTarget=new THREE.Vector3();
   function update(origin={x:0,z:0},elapsed=0) {
