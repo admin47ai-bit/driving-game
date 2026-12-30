@@ -13,6 +13,7 @@ import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
 import { createAmbientOcclusion } from './world/ambient-occlusion.js';
 import { createHdriEnvironment } from './world/hdri-environment.js';
+import { createVolumetricLighting } from './world/volumetric-lighting.js';
 
 const SAVE_KEY = 'endless-drive-save-v1';
 let stored = {};
@@ -69,6 +70,7 @@ const car = createCar(physics);
 const model = createModel(scene);
 const ambientOcclusion = createAmbientOcclusion({ renderer, scene, camera, carGroup:model.group });
 const hdri = createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment:environmentTarget });
+const volumetric = createVolumetricLighting({ camera, sun, carGroup:model.group, composer:ambientOcclusion.composer, depthTexture:ambientOcclusion.depthTexture });
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
@@ -77,6 +79,7 @@ debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(v
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
+debugGui.add(F,'volumetricLighting').name('Volumetric lighting').onChange(value=>volumetric.setEnabled(value));
 debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
 debugGui.close();
 
@@ -187,6 +190,7 @@ renderer.setAnimationLoop(now => {
     model.group.visible=F.carModel||F.cockpitCamera;
     model.outside.visible=!F.cockpitCamera; model.inside.visible=F.cockpitCamera;
     updateCamera(camera,model.group,F.cockpitCamera,dt);
+    volumetric.update(weatherState,activeBiome,now*0.001);
     audio.update(car,weatherState,F.audioSystem,F.weatherEffects);
     hud.update(car,F.biomeEnvironment?activeBiome:'Default',transitionState,weatherState,settings.units);
   } else {
