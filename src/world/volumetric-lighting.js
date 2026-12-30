@@ -69,7 +69,7 @@ class VolumetricShaftPass extends Pass {
             weight += w;
           }
           vec3 shafts = light / max(weight, 0.001);
-          float radialFade = smoothstep(0.72, 0.08, distance(vUv, uSunUv));
+          float radialFade = (1.0 - smoothstep(0.08, 0.72, distance(vUv, uSunUv)));
           gl_FragColor = vec4(shafts * vec3(1.0, 0.78, 0.52) * uStrength * radialFade, 1.0);
         }
       `,
