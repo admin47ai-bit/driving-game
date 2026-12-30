@@ -99,15 +99,14 @@ export function createTerrain(scene, physics) {
   function roadCenter(z) {
     return 42*noise(0,z*0.0015,cfg.seed+5101)+18*noise(0,z*0.0045,cfg.seed+5102)+6*noise(0,z*0.012,cfg.seed+5103)-roadCenterBase;
   }
-  const roadElevationBase=34*noise(0,0,cfg.seed+5201)+20*noise(0,0,cfg.seed+5202)+5*noise(0,0,cfg.seed+5203);
+  const roadElevationBase=34*noise(0,0,cfg.seed+5201)+20*noise(0,0,cfg.seed+5202)+5*noise(0,0,cfg.seed+5203)+0.13*noise(0,0,cfg.seed+5204)+0.045*noise(0,0,cfg.seed+5205);
   function roadElevation(z) {
     const broad=34*noise(0,z*0.00075,cfg.seed+5201);
     const climb=20*noise(0,z*0.0022,cfg.seed+5202);
     const rough=5*noise(0,z*0.008,cfg.seed+5203);
     const bumps=0.13*noise(0,z*0.045,cfg.seed+5204)+0.045*noise(0,z*0.12,cfg.seed+5205);
-    return broad+climb+rough+bumpS(bumps)-roadElevationBase;
+    return broad+climb+rough+bumps-roadElevationBase;
   }
-  function bumpS(value) { return value; }
   // Shared world-space ground function: terrain, props and tracks sample the same surface.
   function ground(x,z,s) {
     const shape=0.62*noise(x*0.0045,z*0.0045,s)
@@ -260,10 +259,11 @@ export function createTerrain(scene, physics) {
       roadGeometry.setIndex(new THREE.BufferAttribute(roadIndices,1));
       roadGeometry.computeVertexNormals();
       const roadMesh=new THREE.Mesh(roadGeometry,roadMaterial);
-      roadMesh.receiveShadow=true;roadMesh.castShadow=false;mesh.add(roadMesh);
+      roadMesh.receiveShadow=true;roadMesh.castShadow=false;roadMesh.visible=F.mountainRoad;mesh.add(roadMesh);
       roadCollider=world.createCollider(RAPIER.ColliderDesc.trimesh(roadVertices,roadIndices).setTranslation(wx-origin.x,0,wz-origin.z));
+      roadCollider.setEnabled(F.mountainRoad);
     }
-    const chunk={mesh,geometry,collider,roadGeometry,roadCollider,cx,cz};
+    const chunk={mesh,geometry,collider,roadGeometry,roadCollider,roadMesh:roadGeometry?mesh.children[mesh.children.length-1]:null,cx,cz};
     chunks.set(key,chunk);
     recolorChunk(chunk);
   }
@@ -280,7 +280,7 @@ export function createTerrain(scene, physics) {
   function removeChunk(key,chunk) {
     root.remove(chunk.mesh);chunk.geometry.dispose();if(chunk.roadGeometry)chunk.roadGeometry.dispose();world.removeCollider(chunk.collider,true);if(chunk.roadCollider)world.removeCollider(chunk.roadCollider,true);chunks.delete(key);
   }
-  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain;
+  let trailEnabled=F.visibleTrail, propsEnabled=F.biomeProps, biomeTerrainEnabled=F.biomeTerrain, roadEnabled=F.mountainRoad;
   function update(body) {
     const pos=body.translation(),worldX=pos.x+origin.x,worldZ=pos.z+origin.z;
     const centerX=Math.floor(worldX/size),centerZ=Math.floor(worldZ/size),radius=cfg.loadRadius;
@@ -298,6 +298,7 @@ export function createTerrain(scene, physics) {
       for(const chunk of chunks.values()) recolorChunk(chunk);
     }
     if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) child.visible=propsEnabled; }
+    if(roadEnabled!==F.mountainRoad) { roadEnabled=F.mountainRoad; for(const chunk of chunks.values()) { if(chunk.roadMesh)chunk.roadMesh.visible=roadEnabled; if(chunk.roadCollider)chunk.roadCollider.setEnabled(roadEnabled); } }
     let sx=0,sz=0;
     if(F.floatingOrigin&&(Math.abs(pos.x)>cfg.rebaseDistance||Math.abs(pos.z)>cfg.rebaseDistance)) {
       sx=Math.trunc(pos.x/size)*size;sz=Math.trunc(pos.z/size)*size;
@@ -376,6 +377,7 @@ export function createTerrain(scene, physics) {
       material.needsUpdate=true;for(const rockMaterial of Object.values(rockMaterials)) rockMaterial.needsUpdate=true;
     },
     setRoughnessEnabled(enabled){if(roughnessUniform) roughnessUniform.value=enabled?1:0;},
+    setMountainRoadEnabled(enabled){roadEnabled=!!enabled;for(const chunk of chunks.values()){if(chunk.roadMesh)chunk.roadMesh.visible=roadEnabled;if(chunk.roadCollider)chunk.roadCollider.setEnabled(roadEnabled);}},
     heightAt(x,z){return heightAt(x+origin.x,z+origin.z);},
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
