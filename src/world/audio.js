@@ -74,8 +74,8 @@ export function createAudioSystem() {
     const moving = clamp01(speed / 3.5);
     const roughness = car.surface === 'rock' ? 0.58 : car.surface === 'sand' ? 0.42 :
       car.surface === 'mud' ? 0.34 : car.surface === 'grass' ? 0.2 :
-      car.surface === 'ice' ? 0.12 : 0.08;
-    smooth(tires.filter.frequency, car.surface === 'ice' ? 1450 : 780 + roughness * 900);
+      0.08;
+    smooth(tires.filter.frequency, 780 + roughness * 900);
     smooth(tires.gain.gain, active * moving * roughness * clamp01(speed / 16) * 0.12);
     smooth(wind.filter.frequency, 260 + Math.min(speed, 55) * 13);
     smooth(wind.gain.gain, active * clamp01(speed / 42) * 0.105);

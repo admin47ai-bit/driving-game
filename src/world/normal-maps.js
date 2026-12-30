@@ -24,16 +24,6 @@ function makeNormalTexture(width,height,heightAt) {
   return texture;
 }
 
-export function createSnowNormalMap() {
-  const size=256;
-  return makeNormalTexture(size,size,(x,y)=>{
-    const u=x/size,v=y/size;
-    return 0.12*Math.sin(v*Math.PI*2*5+0.8*Math.sin(u*Math.PI*2*2))
-      +0.035*Math.sin(u*Math.PI*2*31+v*Math.PI*2*3)
-      +0.018*Math.sin(u*Math.PI*2*67+v*Math.PI*2*43);
-  });
-}
-
 export function createRockNormalMap() {
   const size=256;
   return makeNormalTexture(size,size,(x,y)=>{

@@ -32,7 +32,7 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     weatherCycle++;
     if(weatherCycle%2===0) return 0;
     if(biome==='desert') return 3;
-    if(biome==='snow'||biome==='mountains') return 2;
+    if(biome==='mountains') return 2;
     return 1;
   }
   function advanceTime() { phase=(phase+0.25)%1; }

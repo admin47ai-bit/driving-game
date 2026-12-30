@@ -25,13 +25,13 @@ const settings = {
   autosave: stored.settings?.autosave !== false
 };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = C.environment.toneMappingExposure;
 const qualityScale = { low:0.75, medium:1, high:1.5 };
 function applyQuality() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualityScale[settings.quality]));
-  renderer.shadowMap.enabled = settings.quality !== 'low';
-  F.shadows = settings.quality !== 'low';
+  renderer.shadowMap.enabled = settings.quality !== 'low' && F.shadows;
   renderer.setSize(innerWidth, innerHeight);
 }
 applyQuality();
@@ -55,8 +55,11 @@ addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camer
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, C.environment.hemiIntensity);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb36b, C.environment.sunIntensity);
-Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, far:60 });
-sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left:-C.shadows.extent, right:C.shadows.extent, top:C.shadows.extent, bottom:-C.shadows.extent, near:C.shadows.near, far:C.shadows.far });
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(C.shadows.mapSize, C.shadows.mapSize);
+sun.shadow.radius=C.shadows.radius;sun.shadow.bias=C.shadows.bias;sun.shadow.normalBias=C.shadows.normalBias;
+sun.castShadow=F.shadows;
 scene.add(sun, sun.target);
 
 const physics = await createWorld();
@@ -70,12 +73,11 @@ const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
 const debugGui = new GUI({ title:'Debug' });
-debugGui.add(F,'snowProceduralNoise').name('Snow terrain noise').onChange(()=>terrain.refreshSnow());
-debugGui.add(C.terrain,'snowNoiseBlend',0,1,0.05).name('Snow noise blend').onChange(()=>terrain.refreshSnow());
 debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(value=>terrain.setNormalMapsEnabled(value));
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
+debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
@@ -155,7 +157,6 @@ renderer.setAnimationLoop(now => {
     }
     const current=car.body.translation(), biome=terrain.biomeAt(current.z+terrain.origin.z);
     const transition=biomeTransitions.update(dt,car.speed,F.biomeTransitions);
-    terrain.setBiomeTransition(transition);
     if(F.biomeEnvironment) {
       const from=terrain.biomeAt(transition.from*C.terrain.biomeLength);
       const to=terrain.biomeAt(transition.to*C.terrain.biomeLength);
