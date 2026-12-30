@@ -9,7 +9,7 @@ export function createModel(scene) {
   const rubber = new THREE.MeshStandardMaterial({ color:0x18191b, roughness:0.9, metalness:0 });
   const box = (parent, color, w, h, d, x, y, z, material=null) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material || mat(color));
-    m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
   };
   box(group, 0xc4342b, 1.64, 0.45, 4.2, 0, -0.05, 0, paint);              // lower body, stays visible in cockpit
   box(outside, 0x25313c, 1.6, 0.55, 2.0, 0, 0.45, -0.35, glass);         // cabin glass
@@ -26,7 +26,7 @@ export function createModel(scene) {
   const tyre = new THREE.CylinderGeometry(C.car.wheelRadius, C.car.wheelRadius, 0.26, 18).rotateZ(Math.PI/2);
   const wheels = [0,1,2,3].map(() => {
     const w = new THREE.Group(); w.rotation.order = 'YXZ';
-    const t = new THREE.Mesh(tyre, rubber); t.castShadow = true; w.add(t);
+    const t = new THREE.Mesh(tyre, rubber); t.castShadow = true; t.receiveShadow = true; w.add(t);
     box(w, 0xb9bec4, 0.28, 0.07, 0.42, 0, 0, 0, chrome);                   // spoke, shows rotation
     group.add(w); return w;
   });
