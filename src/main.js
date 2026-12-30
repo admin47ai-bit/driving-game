@@ -25,13 +25,13 @@ const settings = {
   autosave: stored.settings?.autosave !== false
 };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = C.environment.toneMappingExposure;
 const qualityScale = { low:0.75, medium:1, high:1.5 };
 function applyQuality() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualityScale[settings.quality]));
-  renderer.shadowMap.enabled = settings.quality !== 'low';
-  F.shadows = settings.quality !== 'low';
+  renderer.shadowMap.enabled = settings.quality !== 'low' && F.shadows;
   renderer.setSize(innerWidth, innerHeight);
 }
 applyQuality();
@@ -55,8 +55,10 @@ addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camer
 const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, C.environment.hemiIntensity);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb36b, C.environment.sunIntensity);
-Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, far:60 });
-sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left:-C.shadows.extent, right:C.shadows.extent, top:C.shadows.extent, bottom:-C.shadows.extent, near:C.shadows.near, far:C.shadows.far });
+sun.shadow.mapSize.set(C.shadows.mapSize, C.shadows.mapSize);
+sun.shadow.radius=C.shadows.radius;sun.shadow.bias=C.shadows.bias;sun.shadow.normalBias=C.shadows.normalBias;
+sun.castShadow=F.shadows;
 scene.add(sun, sun.target);
 
 const physics = await createWorld();
@@ -76,6 +78,7 @@ debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(v
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
+debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
