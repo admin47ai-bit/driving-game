@@ -73,7 +73,11 @@ void main(){
   water.renderOrder=2;
   group.add(water);
   scene.add(group);
-  const planeY=LAKE_LEVEL;\n  const textureMatrix=new THREE.Matrix4();\n  const biasMatrix=new THREE.Matrix4().set(\n    0.5,0,0,0.5, 0,0.5,0,0.5, 0,0,0.5,0.5, 0,0,0,1\n  );
+  const planeY=LAKE_LEVEL;
+  const textureMatrix=new THREE.Matrix4();
+  const biasMatrix=new THREE.Matrix4().set(
+    0.5,0,0,0.5, 0,0.5,0,0.5, 0,0,0.5,0.5, 0,0,0,1
+  );
   let enabled=true,disposed=false,lastRender=0;
   const worldDirection=new THREE.Vector3(),worldUp=new THREE.Vector3(),lookTarget=new THREE.Vector3();
   function update(origin={x:0,z:0},elapsed=0) {
