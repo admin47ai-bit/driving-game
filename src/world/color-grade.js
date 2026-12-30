@@ -40,7 +40,7 @@ class ColorGradePass extends Pass {
           color += vec3(-0.45, 0.08, 0.75) * (uShadowCool * shadows);
           color += vec3(0.85, 0.32, -0.28) * (uHighlightWarm * highlights);
           vec2 centered = (vUv - 0.5) * vec2(1.0, 0.88);
-          float vignette = smoothstep(0.92, 0.28, length(centered));
+          float vignette = 1.0 - smoothstep(0.28, 0.92, length(centered));
           color *= 1.0 - uVignette * (1.0 - vignette);
           gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
         }
