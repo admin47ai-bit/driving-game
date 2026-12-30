@@ -297,7 +297,7 @@ export function createTerrain(scene, physics) {
       trailEnabled=F.visibleTrail;
       for(const chunk of chunks.values()) recolorChunk(chunk);
     }
-    if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) child.visible=propsEnabled; }
+    if(propsEnabled!==F.biomeProps) { propsEnabled=F.biomeProps; for(const chunk of chunks.values()) for(const child of chunk.mesh.children) if(child!==chunk.roadMesh) child.visible=propsEnabled; }
     if(roadEnabled!==F.mountainRoad) { roadEnabled=F.mountainRoad; for(const chunk of chunks.values()) { if(chunk.roadMesh)chunk.roadMesh.visible=roadEnabled; if(chunk.roadCollider)chunk.roadCollider.setEnabled(roadEnabled); } }
     let sx=0,sz=0;
     if(F.floatingOrigin&&(Math.abs(pos.x)>cfg.rebaseDistance||Math.abs(pos.z)>cfg.rebaseDistance)) {
