@@ -50,7 +50,6 @@ export function createTerrain(scene, physics) {
   const trailColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,p])=>[name,new THREE.Color(p.trail)]));
   const colorScratch=new THREE.Color();
   const paletteColors=Object.fromEntries(Object.entries(BIOME_COLORS).map(([name,palette])=>[name,Object.fromEntries(Object.entries(palette).map(([key,hex])=>[key,new THREE.Color(hex)]))]));
-  const biomeTransition={from:0,to:0,blend:0};
   let roughnessUniform=null;
   const blendedSurface={name:'grass',grip:1,rolling:1,sink:1,travel:0};
   let weatherGrip=1,weatherRolling=1;
@@ -326,12 +325,6 @@ export function createTerrain(scene, physics) {
       material.needsUpdate=true;for(const rockMaterial of Object.values(rockMaterials)) rockMaterial.needsUpdate=true;
     },
     setRoughnessEnabled(enabled){if(roughnessUniform) roughnessUniform.value=enabled?1:0;},
-    setBiomeTransition(state){
-      const from=state.from??0,to=state.to??from,blend=state.blend??0;
-      if(from===biomeTransition.from&&to===biomeTransition.to&&Math.abs(blend-biomeTransition.blend)<0.00001) return;
-      biomeTransition.from=from;biomeTransition.to=to;biomeTransition.blend=blend;
-      for(const chunk of chunks.values()) recolorChunk(chunk);
-    },
     heightAt(x,z){return heightAt(x+origin.x,z+origin.z);},
     get origin(){return {...origin};},get chunkCount(){return chunks.size;},
     dispose(){
