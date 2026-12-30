@@ -1,80 +1,141 @@
 import * as THREE from 'three';
-import { ShaderPass } from '../../vendor/three-addons/postprocessing/ShaderPass.js';
+import { Pass, FullScreenQuad } from '../../vendor/three-addons/postprocessing/Pass.js';
 import { CONFIG as C } from '../config.js';
 
-const SHAFT_SHADER = {
-  uniforms: {
-    tDiffuse: { value: null },
-    tDepth: { value: null },
-    uSunUv: { value: new THREE.Vector2(0.5, 0.5) },
-    uStrength: { value: 0 },
-    uTime: { value: 0 },
-    uResolution: { value: new THREE.Vector2(1, 1) },
-    uSteps: { value: C.volumetric.steps }
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+class VolumetricShaftPass extends Pass {
+  constructor(depthTexture) {
+    super();
+    this.depthTexture = depthTexture;
+    this.lowTarget = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false
+    });
+    this.shaftMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        tDepth: { value: depthTexture },
+        uSunUv: { value: new THREE.Vector2(0.5, 0.5) },
+        uStrength: { value: 0 },
+        uTime: { value: 0 },
+        uResolution: { value: new THREE.Vector2(1, 1) },
+        uSteps: { value: C.volumetric.steps }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform sampler2D tDepth;
+        uniform vec2 uSunUv;
+        uniform float uStrength;
+        uniform float uTime;
+        uniform vec2 uResolution;
+        uniform float uSteps;
+        varying vec2 vUv;
+        float hash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        void main() {
+          if (uStrength <= 0.001) {
+            gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+          }
+          vec2 ray = (uSunUv - vUv) / max(uSteps, 1.0);
+          float jitter = hash(gl_FragCoord.xy + uTime) - 0.5;
+          vec3 light = vec3(0.0);
+          float weight = 0.0;
+          for (int i = 0; i < 30; i++) {
+            float fi = float(i);
+            if (fi >= uSteps) break;
+            vec2 sampleUv = vUv + ray * (fi + jitter);
+            if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) continue;
+            float depth = texture2D(tDepth, sampleUv).x;
+            float skyVisibility = smoothstep(0.985, 1.0, depth);
+            vec3 sampleColor = texture2D(tDiffuse, sampleUv).rgb;
+            float brightness = max(max(sampleColor.r, sampleColor.g), sampleColor.b);
+            float brightPart = smoothstep(0.62, 1.05, brightness);
+            float fade = 1.0 - fi / max(uSteps, 1.0);
+            float noise = 0.82 + 0.18 * hash(sampleUv * uResolution + uTime);
+            float w = skyVisibility * brightPart * fade * noise;
+            light += sampleColor * w;
+            weight += w;
+          }
+          vec3 shafts = light / max(weight, 0.001);
+          float radialFade = smoothstep(0.72, 0.08, distance(vUv, uSunUv));
+          gl_FragColor = vec4(shafts * vec3(1.0, 0.78, 0.52) * uStrength * radialFade, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.compositeMaterial = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, tShafts: { value: this.lowTarget.texture } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform sampler2D tShafts;
+        varying vec2 vUv;
+        void main() {
+          vec3 base = texture2D(tDiffuse, vUv).rgb;
+          vec3 shafts = texture2D(tShafts, vUv).rgb;
+          gl_FragColor = vec4(base + shafts, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.shaftQuad = new FullScreenQuad(this.shaftMaterial);
+    this.compositeQuad = new FullScreenQuad(this.compositeMaterial);
+  }
+  setSize(width, height) {
+    const w = Math.max(1, Math.floor(width * 0.5));
+    const h = Math.max(1, Math.floor(height * 0.5));
+    this.lowTarget.setSize(w, h);
+    this.shaftMaterial.uniforms.uResolution.value.set(w, h);
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    this.shaftMaterial.uniforms.tDiffuse.value = readBuffer.texture;
+    renderer.setRenderTarget(this.lowTarget);
+    renderer.clear();
+    this.shaftQuad.render(renderer);
+    this.compositeMaterial.uniforms.tDiffuse.value = readBuffer.texture;
+    if (this.renderToScreen) {
+      renderer.setRenderTarget(null);
+      this.compositeQuad.render(renderer);
+    } else {
+      renderer.setRenderTarget(writeBuffer);
+      renderer.clear();
+      this.compositeQuad.render(renderer);
     }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform sampler2D tDepth;
-    uniform vec2 uSunUv;
-    uniform float uStrength;
-    uniform float uTime;
-    uniform vec2 uResolution;
-    uniform float uSteps;
-    varying vec2 vUv;
-
-    float hash(vec2 p) {
-      p = fract(p * vec2(123.34, 456.21));
-      p += dot(p, p + 45.32);
-      return fract(p.x * p.y);
-    }
-
-    void main() {
-      vec3 base = texture2D(tDiffuse, vUv).rgb;
-      if (uStrength <= 0.001) {
-        gl_FragColor = vec4(base, 1.0);
-        return;
-      }
-      vec2 ray = (uSunUv - vUv) / max(uSteps, 1.0);
-      float jitter = hash(gl_FragCoord.xy + uTime) - 0.5;
-      vec3 light = vec3(0.0);
-      float weight = 0.0;
-      for (int i = 0; i < 30; i++) {
-        float fi = float(i);
-        if (fi >= uSteps) break;
-        vec2 sampleUv = vUv + ray * (fi + jitter);
-        if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) continue;
-        float depth = texture2D(tDepth, sampleUv).x;
-        float skyVisibility = smoothstep(0.985, 1.0, depth);
-        vec3 sampleColor = texture2D(tDiffuse, sampleUv).rgb;
-        float brightness = max(max(sampleColor.r, sampleColor.g), sampleColor.b);
-        float brightPart = smoothstep(0.62, 1.05, brightness);
-        float fade = 1.0 - fi / max(uSteps, 1.0);
-        float n = 0.82 + 0.18 * hash(sampleUv * uResolution + uTime);
-        float w = skyVisibility * brightPart * fade * n;
-        light += sampleColor * w;
-        weight += w;
-      }
-      vec3 shafts = light / max(weight, 0.001);
-      float radialFade = smoothstep(0.72, 0.08, distance(vUv, uSunUv));
-      vec3 tint = vec3(1.0, 0.78, 0.52);
-      gl_FragColor = vec4(base + shafts * tint * uStrength * radialFade, 1.0);
-    }
-  `
-};
+  }
+  dispose() {
+    this.lowTarget.dispose();
+    this.shaftMaterial.dispose();
+    this.compositeMaterial.dispose();
+    this.shaftQuad.dispose();
+    this.compositeQuad.dispose();
+  }
+}
 
 export function createVolumetricLighting({ camera, sun, carGroup, composer, depthTexture }) {
-  const pass = new ShaderPass(SHAFT_SHADER);
-  pass.uniforms.tDepth.value = depthTexture;
+  const pass = new VolumetricShaftPass(depthTexture);
   composer.insertPass(pass);
 
-  const beamGeometry = new THREE.ConeGeometry(11, 70, 24, 1, true);
+  const beamGeometry = new THREE.ConeGeometry(11, C.volumetric.maxDistance, 24, 1, true);
   const beamMaterial = new THREE.ShaderMaterial({
     uniforms: { uIntensity: { value: 0 } },
     vertexShader: `
@@ -115,29 +176,25 @@ export function createVolumetricLighting({ camera, sun, carGroup, composer, dept
   const sunWorld = new THREE.Vector3();
   const sunClip = new THREE.Vector3();
   let enabled = true;
-
   function update(weatherState, biomeName, time) {
     camera.updateMatrixWorld();
     sunWorld.copy(sun.position);
     sunClip.copy(sunWorld).project(camera);
-    pass.uniforms.uSunUv.value.set(sunClip.x * 0.5 + 0.5, sunClip.y * 0.5 + 0.5);
+    pass.shaftMaterial.uniforms.uSunUv.value.set(sunClip.x * 0.5 + 0.5, sunClip.y * 0.5 + 0.5);
     const onScreen = sunClip.z > -1 && sunClip.z < 1 && sunClip.x > -1.2 && sunClip.x < 1.2 && sunClip.y > -1.2 && sunClip.y < 1.2;
     const forestBoost = biomeName === 'Muddy Forest' ? 1.35 : 1;
     const visibility = THREE.MathUtils.clamp(weatherState.visibility ?? 1, 0.25, 1);
-    pass.uniforms.uStrength.value = enabled && onScreen ? C.volumetric.shaftStrength * (weatherState.dayFactor ?? 1) * forestBoost * visibility : 0;
-    pass.uniforms.uTime.value = time;
-    pass.uniforms.uResolution.value.set(innerWidth * 0.5, innerHeight * 0.5);
+    pass.shaftMaterial.uniforms.uStrength.value = enabled && onScreen ? C.volumetric.shaftStrength * (weatherState.dayFactor ?? 1) * forestBoost * visibility : 0;
+    pass.shaftMaterial.uniforms.uTime.value = time;
     const headlight = enabled && weatherState.headlights ? C.volumetric.headlightIntensity : 0;
     beamMaterial.uniforms.uIntensity.value = headlight;
     for (const beam of beams) beam.visible = headlight > 0.001;
   }
-
   function setEnabled(value) {
     enabled = !!value;
     pass.enabled = enabled;
     if (!enabled) beamMaterial.uniforms.uIntensity.value = 0;
   }
-
   return {
     update,
     setEnabled,
