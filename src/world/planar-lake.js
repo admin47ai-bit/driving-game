@@ -80,12 +80,17 @@ void main(){
   );
   let enabled=true,disposed=false,lastRender=0;
   const worldDirection=new THREE.Vector3(),worldUp=new THREE.Vector3(),lookTarget=new THREE.Vector3();
+  const lakeCenter=new THREE.Vector3(),lakeSphere=new THREE.Sphere(),viewFrustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
   function update(origin={x:0,z:0},elapsed=0) {
     group.position.set(-origin.x,0,-origin.z);
     material.uniforms.time.value=elapsed;
     if(!enabled||disposed) { water.visible=enabled; return; }
     const distance=Math.abs(camera.position.z+origin.z-(LAKE_START+LAKE_END)*0.5);
-    const nearLake=camera.position.z+origin.z>LAKE_START-420&&camera.position.z+origin.z<LAKE_END+420&&distance<440;
+    lakeCenter.set(roadCenter((LAKE_START+LAKE_END)*0.5)-origin.x,LAKE_LEVEL,(LAKE_START+LAKE_END)*0.5-origin.z);
+    lakeSphere.set(lakeCenter,Math.hypot((LAKE_END-LAKE_START)*0.5,LAKE_HALF_WIDTH));
+    viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    viewFrustum.setFromProjectionMatrix(viewProjection);
+    const nearLake=distance<440&&viewFrustum.intersectsSphere(lakeSphere);
     water.visible=nearLake;
     if(!nearLake) return;
     mirrorCamera.position.set(camera.position.x,2*planeY-camera.position.y,camera.position.z);
