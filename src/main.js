@@ -13,7 +13,6 @@ import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
 import { createAmbientOcclusion } from './world/ambient-occlusion.js';
 import { createHdriEnvironment } from './world/hdri-environment.js';
-import { createPlanarLake } from './world/planar-lake.js';
 
 const SAVE_KEY = 'endless-drive-save-v1';
 let stored = {};
@@ -70,7 +69,6 @@ const car = createCar(physics);
 const model = createModel(scene);
 const ambientOcclusion = createAmbientOcclusion({ renderer, scene, camera, carGroup:model.group });
 const hdri = createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment:environmentTarget });
-const lake = createPlanarLake({ scene, renderer, camera, quality:settings.quality });
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
@@ -80,7 +78,6 @@ debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(v
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
 debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
-debugGui.add(F,'planarLake').name('Planar lake reflection').onChange(value=>lake.setEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
@@ -96,41 +93,6 @@ let weatherState = { type:'clear', time:'09:00', headlights:false, gripMultiplie
 const defaultEnvironment = { sky:0x9fc3df, fog:0x9fc3df, hemi:0xdfefff, ground:0x55603f, sun:0xffb36b, near:180, far:720 };
 const environmentScratch = new THREE.Color();
 const $ = id => document.getElementById(id);
-const mapCanvas=$('mini-map'),mapContext=mapCanvas.getContext('2d');
-let lakeWaypoint=false;
-const mapLakeZ=(C.lake.start+C.lake.end)*0.5;
-const mapLakeX=z=>Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
-const mapRange=1800;
-function drawMiniMap(playerX,playerZ,yaw) {
-  const ctx=mapContext,w=mapCanvas.width,h=mapCanvas.height,cx=w*0.5,cy=h*0.53,scale=(w*0.43)/mapRange;
-  ctx.clearRect(0,0,w,h);
-  ctx.fillStyle='rgba(12,27,40,0.92)';ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle='rgba(255,255,255,0.13)';ctx.lineWidth=1;
-  for(let r=1;r<=3;r++){ctx.beginPath();ctx.arc(cx,cy,r*w*0.13,0,Math.PI*2);ctx.stroke();}
-  for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(cx+i*w*0.16,cy-150);ctx.lineTo(cx+i*w*0.16,cy+150);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-150,cy+i*w*0.16);ctx.lineTo(cx+150,cy+i*w*0.16);ctx.stroke();}
-  const lakeX=mapLakeX(mapLakeZ),dx=lakeX-playerX,dz=mapLakeZ-playerZ;
-  const lx=cx+dx*scale,ly=cy-dz*scale;
-  const left=cx+(mapLakeX(C.lake.start)-playerX)*scale;
-  const right=cx+(mapLakeX(C.lake.end)-playerX)*scale;
-  const top=cy-(C.lake.end-playerZ)*scale,bottom=cy-(C.lake.start-playerZ)*scale;
-  ctx.fillStyle='rgba(83,164,194,0.72)';
-  ctx.beginPath();ctx.moveTo(left-70*scale,top);ctx.lineTo(left+70*scale,top);ctx.lineTo(right+70*scale,bottom);ctx.lineTo(right-70*scale,bottom);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='#e8c18a';ctx.lineWidth=3;ctx.beginPath();
-  for(let z=C.lake.start;z<=C.lake.end;z+=5){const x=cx+(mapLakeX(z)-playerX)*scale,y=cy-(z-playerZ)*scale;if(z===C.lake.start)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('N',cx,23);
-  if(lakeWaypoint){
-    const a=Math.atan2(ly-cy,lx-cx);
-    ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(lx,ly);ctx.stroke();ctx.setLineDash([]);
-    ctx.save();ctx.translate(lx,ly);ctx.rotate(a);ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(8,8);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.restore();
-  }
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#e67e22';ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.sin(yaw)*18,cy-Math.cos(yaw)*18);ctx.stroke();
-  const distance=Math.hypot(dx,dz);
-  $('map-distance').textContent=distance<1000?Math.round(distance)+' m':(distance/1000).toFixed(1)+' km';
-  $('map-hint').textContent=lakeWaypoint?'NAVIGATING TO LAKE':'CLICK TO NAVIGATE';
-}
-$('mini-map-wrap').addEventListener('click',()=>{lakeWaypoint=!lakeWaypoint;});
 function persistSettings() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...stored, settings })); } catch {}
 }
@@ -221,11 +183,6 @@ renderer.setAnimationLoop(now => {
     model.group.position.lerpVectors(prevP,nowP,acc/C.step);
     model.group.quaternion.slerpQuaternions(prevQ,nowQ,acc/C.step);
     model.update(car);
-    const mapPosition=car.body.translation();
-    const mapOrigin=terrain.origin;
-    const mapRotation=car.body.rotation();
-    const mapYaw=Math.atan2(2*(mapRotation.x*mapRotation.z+mapRotation.w*mapRotation.y),1-2*(mapRotation.x*mapRotation.x+mapRotation.y*mapRotation.y));
-    drawMiniMap(mapPosition.x+mapOrigin.x,mapPosition.z+mapOrigin.z,mapYaw);
     ambientOcclusion.update(model);
     model.group.visible=F.carModel||F.cockpitCamera;
     model.outside.visible=!F.cockpitCamera; model.inside.visible=F.cockpitCamera;
@@ -236,7 +193,6 @@ renderer.setAnimationLoop(now => {
     audio.update(car,weatherState,false,false);
     hud.update(car,activeBiome||'Grassland',null,weatherState,settings.units);
   }
-  lake.update(terrain.origin,simTime);
   ambientOcclusion.render();
 });
-window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion, hdri, lake };
+window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion, hdri };
