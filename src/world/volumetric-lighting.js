@@ -6,13 +6,7 @@ class VolumetricShaftPass extends Pass {
   constructor(depthTexture) {
     super();
     this.depthTexture = depthTexture;
-    this.lowTarget = new THREE.WebGLRenderTarget(1, 1, {
-      type: THREE.HalfFloatType,
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      depthBuffer: false
-    });
-    this.shaftMaterial = new THREE.ShaderMaterial({
+    this.material = new THREE.ShaderMaterial({
       uniforms: {
         tDiffuse: { value: null },
         tDepth: { value: depthTexture },
@@ -44,8 +38,9 @@ class VolumetricShaftPass extends Pass {
           return fract(p.x * p.y);
         }
         void main() {
+          vec3 base = texture2D(tDiffuse, vUv).rgb;
           if (uStrength <= 0.001) {
-            gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            gl_FragColor = vec4(base, 1.0);
             return;
           }
           vec2 ray = (uSunUv - vUv) / max(uSteps, 1.0);
@@ -69,71 +64,34 @@ class VolumetricShaftPass extends Pass {
             weight += w;
           }
           vec3 shafts = light / max(weight, 0.001);
-          float radialFade = (1.0 - smoothstep(0.08, 0.72, distance(vUv, uSunUv)));
-          gl_FragColor = vec4(shafts * vec3(1.0, 0.78, 0.52) * uStrength * radialFade, 1.0);
+          float radialFade = 1.0 - smoothstep(0.08, 0.72, distance(vUv, uSunUv));
+          vec3 result = base + shafts * vec3(1.0, 0.78, 0.52) * uStrength * radialFade;
+          gl_FragColor = vec4(result, 1.0);
         }
       `,
       depthTest: false,
       depthWrite: false
     });
-    this.compositeMaterial = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tShafts: { value: this.lowTarget.texture } },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D tDiffuse;
-        uniform sampler2D tShafts;
-        varying vec2 vUv;
-        void main() {
-          vec3 base = texture2D(tDiffuse, vUv).rgb;
-          vec3 shafts = texture2D(tShafts, vUv).rgb;
-          gl_FragColor = vec4(base + shafts, 1.0);
-        }
-      `,
-      depthTest: false,
-      depthWrite: false
-    });
-    this.shaftQuad = new FullScreenQuad(this.shaftMaterial);
-    this.compositeQuad = new FullScreenQuad(this.compositeMaterial);
+    this.quad = new FullScreenQuad(this.material);
   }
   setSize(width, height) {
-    const w = Math.max(1, Math.floor(width * 0.5));
-    const h = Math.max(1, Math.floor(height * 0.5));
-    this.lowTarget.setSize(w, h);
-    this.shaftMaterial.uniforms.uResolution.value.set(w, h);
+    this.material.uniforms.uResolution.value.set(width, height);
   }
   render(renderer, writeBuffer, readBuffer) {
-    this.shaftMaterial.uniforms.tDiffuse.value = readBuffer.texture;
-    renderer.setRenderTarget(this.lowTarget);
+    this.material.uniforms.tDiffuse.value = readBuffer.texture;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     renderer.clear();
-    this.shaftQuad.render(renderer);
-    this.compositeMaterial.uniforms.tDiffuse.value = readBuffer.texture;
-    if (this.renderToScreen) {
-      renderer.setRenderTarget(null);
-      this.compositeQuad.render(renderer);
-    } else {
-      renderer.setRenderTarget(writeBuffer);
-      renderer.clear();
-      this.compositeQuad.render(renderer);
-    }
+    this.quad.render(renderer);
   }
   dispose() {
-    this.lowTarget.dispose();
-    this.shaftMaterial.dispose();
-    this.compositeMaterial.dispose();
-    this.shaftQuad.dispose();
-    this.compositeQuad.dispose();
+    this.material.dispose();
+    this.quad.dispose();
   }
 }
 
 export function createVolumetricLighting({ camera, sun, carGroup, composer, depthTexture }) {
   const pass = new VolumetricShaftPass(depthTexture);
-  composer.insertPass(pass);
+  composer.insertPass(pass, composer.passes.length - 1);
 
   const beamGeometry = new THREE.ConeGeometry(11, C.volumetric.maxDistance, 24, 1, true);
   const beamMaterial = new THREE.ShaderMaterial({
@@ -180,12 +138,12 @@ export function createVolumetricLighting({ camera, sun, carGroup, composer, dept
     camera.updateMatrixWorld();
     sunWorld.copy(sun.position);
     sunClip.copy(sunWorld).project(camera);
-    pass.shaftMaterial.uniforms.uSunUv.value.set(sunClip.x * 0.5 + 0.5, sunClip.y * 0.5 + 0.5);
+    pass.material.uniforms.uSunUv.value.set(sunClip.x * 0.5 + 0.5, sunClip.y * 0.5 + 0.5);
     const onScreen = sunClip.z > -1 && sunClip.z < 1 && sunClip.x > -1.2 && sunClip.x < 1.2 && sunClip.y > -1.2 && sunClip.y < 1.2;
     const forestBoost = biomeName === 'Muddy Forest' ? 1.35 : 1;
     const visibility = THREE.MathUtils.clamp(weatherState.visibility ?? 1, 0.25, 1);
-    pass.shaftMaterial.uniforms.uStrength.value = enabled && onScreen ? C.volumetric.shaftStrength * (weatherState.dayFactor ?? 1) * forestBoost * visibility : 0;
-    pass.shaftMaterial.uniforms.uTime.value = time;
+    pass.material.uniforms.uStrength.value = enabled && onScreen ? C.volumetric.shaftStrength * (weatherState.dayFactor ?? 1) * forestBoost * visibility : 0;
+    pass.material.uniforms.uTime.value = time;
     const headlight = enabled && weatherState.headlights ? C.volumetric.headlightIntensity : 0;
     beamMaterial.uniforms.uIntensity.value = headlight;
     for (const beam of beams) beam.visible = headlight > 0.001;
