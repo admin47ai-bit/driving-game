@@ -14,8 +14,16 @@ button,select{font:inherit;color:#f7f8fb;background:#1d2b3a;border:1px solid #ff
 .setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;color:#eef3f8}.setting select{max-width:160px}.setting input{accent-color:#e67e22;width:18px;height:18px}
 #settings-panel h2{margin:0 0 10px;font-size:19px}#close-settings{width:100%;margin-top:8px}
 @media(max-width:600px){#speed{font-size:48px}#help{max-width:95vw;font-size:11px}#dash{right:12px;bottom:48px}}
+#mini-map-wrap{position:fixed;left:14px;top:58px;width:184px;height:184px;border:1px solid #ffffff99;border-radius:12px;background:#102030d9;box-shadow:0 8px 24px #0007;overflow:hidden;z-index:2;text-shadow:none;cursor:pointer;backdrop-filter:blur(5px)}
+#mini-map{display:block;width:100%;height:100%}#map-label{position:absolute;left:8px;top:6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000}#map-hint{position:absolute;left:8px;bottom:6px;font-size:10px;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000}
+#map-distance{position:absolute;right:8px;top:6px;font-size:11px;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000}
+@media(max-width:600px){#mini-map-wrap{width:142px;height:142px;left:8px;top:56px}#map-hint{font-size:9px}}
 </style>
-<div id="fps">60 FPS</div><div id="weather">09:00 · CLEAR</div>
+<div id="fps">60 FPS</div>
+<div id="mini-map-wrap" title="Click to navigate to the lake">
+  <canvas id="mini-map" width="368" height="368" aria-label="Mini map showing your position and the lake"></canvas>
+  <div id="map-label">WORLD MAP</div><div id="map-distance">LAKE</div><div id="map-hint">CLICK TO NAVIGATE</div>
+</div><div id="weather">09:00 · CLEAR</div>
 <div id="top-controls"><button id="pause-button">Resume</button><button id="settings-button">Settings</button></div>
 <div id="dash"><div id="speed">0</div><div id="speed-unit">km/h</div><div id="gear"></div><div id="surface">GRASS</div><div id="biome">GRASSLAND</div><div id="biome-transition"></div></div>
 <div id="help">WASD: drive · Space: handbrake · R: reset · C: camera · Q/E: shift · B: biome transition · V: weather · T: advance time · Esc: pause</div>
