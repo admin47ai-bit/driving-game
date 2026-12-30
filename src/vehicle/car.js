@@ -28,7 +28,8 @@ export function createCar({ RAPIER, world }) {
   };
 
   car.update = (input, dt, terrain) => {
-    const e = C.engine, s = C.suspension, q = body.rotation(), v = body.linvel();
+    const e = C.engine, s = C.suspension, o = C.offroad, q = body.rotation(), v = body.linvel();
+    const offroad = F.offroadHandling;
     const fwd = rotate({ x:0, y:0, z:1 }, q);
     const speed = car.speed = v.x*fwd.x + v.y*fwd.y + v.z*fwd.z;
 
@@ -81,15 +82,15 @@ export function createCar({ RAPIER, world }) {
       ctl.setWheelEngineForce(i, engine);
       ctl.setWheelBrake(i, stop * dt);                                     // Rapier takes brake as an impulse
       ctl.setWheelSteering(i, rear ? 0 : car.steer);
-      ctl.setWheelFrictionSlip(i, C.terrain.grip * (surface?.grip ?? 1) * (rear && hand ? C.tyre.handbrakeRearGrip : 1));
-      ctl.setWheelSideFrictionStiffness(i, C.tyre.sideStiffness * (rear && hand ? C.tyre.handbrakeRearSide : 1));
+      ctl.setWheelFrictionSlip(i, C.terrain.grip * (surface?.grip ?? 1) * (offroad ? o.grip : 1) * (rear && hand ? C.tyre.handbrakeRearGrip : 1));
+      ctl.setWheelSideFrictionStiffness(i, C.tyre.sideStiffness * (offroad ? o.sideStiffness : 1) * (rear && hand ? C.tyre.handbrakeRearSide : 1));
       const k = F.independentSuspension ? 1 : s.rigidStiffness / s.stiffness;
       const sink = surface?.sink ?? (surface?.name === 'sand' ? 0.72 : surface?.name === 'mud' ? 0.62 : 1);
-      ctl.setWheelSuspensionStiffness(i, s.stiffness * k * sink);
-      ctl.setWheelSuspensionCompression(i, s.compression * Math.sqrt(k));
-      ctl.setWheelSuspensionRelaxation(i, s.relaxation * Math.sqrt(k));
-      ctl.setWheelMaxSuspensionTravel(i, s.travel + (surface?.travel ?? (surface?.name === 'sand' ? 0.08 : surface?.name === 'mud' ? 0.12 : 0)));
-      ctl.setWheelMaxSuspensionForce(i, s.maxForce);
+      ctl.setWheelSuspensionStiffness(i, s.stiffness * k * sink * (offroad ? o.suspensionStiffness : 1));
+      ctl.setWheelSuspensionCompression(i, s.compression * Math.sqrt(k) * (offroad ? o.suspensionCompression : 1));
+      ctl.setWheelSuspensionRelaxation(i, s.relaxation * Math.sqrt(k) * (offroad ? o.suspensionRelaxation : 1));
+      ctl.setWheelMaxSuspensionTravel(i, (offroad ? o.suspensionTravel : s.travel) + (surface?.travel ?? (surface?.name === 'sand' ? 0.08 : surface?.name === 'mud' ? 0.12 : 0)));
+      ctl.setWheelMaxSuspensionForce(i, offroad ? o.maxSuspensionForce : s.maxForce);
     }
 
     const mag = Math.hypot(v.x, v.y, v.z);

@@ -121,7 +121,10 @@ export function createTerrain(scene, physics) {
       const name=BIOMES[index].name;
       if(name==='desert') dunes+=w*(1.4*Math.sin(x*0.014+z*0.006)+0.7*Math.sin(x*0.027-z*0.009));
       if(name==='forest') forestRoll+=w*1.5*noise(x*0.021,z*0.021,seed+2401);
-      if(name==='mountains') mountain+=w*(6.5*Math.max(0,noise(x*0.009,z*0.009,seed+2701))+1.4*noise(x*0.035,z*0.035,seed+2801));
+      if(name==='mountains') {
+        const clearance=smooth(clamp01((Math.abs(x-roadCenter(z))-(roadHalfWidth+cfg.mountainClearance))/cfg.mountainFade));
+        mountain+=w*(6.5*Math.max(0,noise(x*0.009,z*0.009,seed+2701))+1.4*noise(x*0.035,z*0.035,seed+2801))*clearance;
+      }
     }
     const base=ground(x,z,seed);
     const broad=noise(x*0.006,z*0.006,seed+401);
@@ -176,7 +179,7 @@ export function createTerrain(scene, physics) {
         const rx=(hash(cx*31+i,cz*17+i,cfg.seed+301)+1)*0.5;
         const rz=(hash(cx*19+i,cz*37+i,cfg.seed+503)+1)*0.5;
         const x=cx*size+rx*size,z=cz*size+rz*size;
-        if(trailAt(x,z)>0.12) continue;
+        if(Math.abs(x-roadCenter(z))<roadHalfWidth+5 || trailAt(x,z)>0.12) continue;
         const y=heightAt(x,z);
         dummy.position.set(rx*size,y+(name==='desert'?1.6:name==='forest'?2.7:1.9),rz*size);
         dummy.rotation.set(0,rx*6.28,0);
@@ -193,7 +196,7 @@ export function createTerrain(scene, physics) {
         const rx=(hash(cx*43+i,cz*23+i,cfg.seed+809)+1)*0.5;
         const rz=(hash(cx*29+i,cz*41+i,cfg.seed+907)+1)*0.5;
         const x=cx*size+rx*size,z=cz*size+rz*size;
-        if(trailAt(x,z)>0.14) continue;
+        if(Math.abs(x-roadCenter(z))<roadHalfWidth+cfg.mountainClearance || trailAt(x,z)>0.14) continue;
         const y=heightAt(x,z), s=0.45+Math.abs(hash(i,cz+cx,cfg.seed+1103))*1.1;
         dummy.position.set(rx*size,y+s*0.45,rz*size);
         dummy.rotation.set(rx*2,rz*6.28,0); dummy.scale.set(s,s*0.65,s*0.9);
