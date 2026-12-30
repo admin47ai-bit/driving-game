@@ -235,7 +235,8 @@ export function createTerrain(scene, physics) {
     const baseX=cx*size,baseZ=cz*size,across=Math.ceil(size/piece);
     for(let pz=0;pz<across;pz++) for(let px=0;px<across;px++) {
       const tx=baseX+px*piece,tz=baseZ+pz*piece,mid=tz+piece*0.5;
-      if(biomeAt(mid).name!=='snow') continue;
+      // Snow overlays must fit completely inside one snow-biome segment; midpoint-only checks leak across boundaries.
+      if(biomeAt(tz+0.01).name!=='snow'||biomeAt(tz+piece-0.01).name!=='snow') continue;
       const center=roadCenter(mid),xs=[];
       for(let x=tx;x<tx+piece-0.001;) {
         xs.push(x);
