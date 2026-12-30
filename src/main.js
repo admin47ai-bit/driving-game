@@ -56,6 +56,7 @@ const hemi = new THREE.HemisphereLight(0xdfefff, 0x55603f, C.environment.hemiInt
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb36b, C.environment.sunIntensity);
 Object.assign(sun.shadow.camera, { left:-C.shadows.extent, right:C.shadows.extent, top:C.shadows.extent, bottom:-C.shadows.extent, near:C.shadows.near, far:C.shadows.far });
+sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.mapSize.set(C.shadows.mapSize, C.shadows.mapSize);
 sun.shadow.radius=C.shadows.radius;sun.shadow.bias=C.shadows.bias;sun.shadow.normalBias=C.shadows.normalBias;
 sun.castShadow=F.shadows;
