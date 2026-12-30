@@ -10,7 +10,7 @@ export const CONFIG = {
   motionBlur: { maxPixels:4.5, fullSpeed:45 },
   colorGrade: { contrast:1.07, saturation:1.05, shadowCool:0.018, highlightWarm:0.018, vignette:0.10 },
   step: 1/120, maxStepsPerFrame: 8, maxPixelRatio: 1.5,
-  terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320,
+  terrain: { chunkSize:160, cells:20, loadRadius:2, seed:41721, rebaseDistance:320, roadWidth:8.5, roadSampleSpacing:2, roadShoulderBlend:10,
             hillAmplitude:7.5, trailWidth:7.5, trailStrength:0.98, biomeLength:1800, biomeBlend:100, roadNormalTileX:6.4, roadNormalTileZ:9.6, trackRoughness:0.5, rockRoughness:0.9, roadRoughness:0.9, grip:1.1,
             surfaces:{ grass:{grip:1.0,rolling:1.0}, sand:{grip:0.58,rolling:3.2}, mud:{grip:0.48,rolling:2.5}, rock:{grip:0.82,rolling:1.5} } },
   car: { mass: 1300, half: [0.9, 0.35, 2.1], comHeight: -0.3, inertia: [2000, 2300, 700],
