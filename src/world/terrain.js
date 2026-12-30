@@ -154,12 +154,12 @@ export function createTerrain(scene, physics) {
     return clamp01((cfg.trailWidth-Math.abs(x-roadCenter(z)))/Math.max(0.001,cfg.trailWidth));
   }
   function surfaceNameFor(biome,broad,detail,frost) {
-    if(!F.biomeTerrain) return frost>0.72?'ice':broad<-.34?'sand':broad>.38?'rock':detail>.28?'mud':'grass';
+    if(!F.biomeTerrain) return broad<-.34?'sand':broad>.38?'rock':detail>.28?'mud':'grass';
     if(biome==='desert') return broad>0.72?'rock':'sand';
     if(biome==='snow') return frost>0.94?'rock':'ice';
     if(biome==='forest') return detail>-0.12?'mud':(broad>0.58?'rock':'grass');
-    if(biome==='mountains') return broad>-0.12?'rock':'ice';
-    return frost>0.88?'ice':broad<-.5?'sand':detail>.5?'mud':broad>.62?'rock':'grass';
+    if(biome==='mountains') return 'rock';
+    return broad<-.5?'sand':detail>.5?'mud':broad>.62?'rock':'grass';
   }
   function surfaceAt(x,z) {
     const from=BIOMES[biomeTransition.from].name,to=BIOMES[biomeTransition.to].name;
@@ -206,7 +206,7 @@ export function createTerrain(scene, physics) {
         const s=0.65+Math.abs(hash(i,cx+cz,cfg.seed+701))*0.75;
         dummy.scale.set(s,s,s); dummy.updateMatrix(); plants.setMatrixAt(count++,dummy.matrix);
       }
-      plants.count=count; plants.instanceMatrix.needsUpdate=true; plants.castShadow=false; plants.receiveShadow=false;
+      plants.count=count; plants.instanceMatrix.needsUpdate=true; plants.castShadow=true; plants.receiveShadow=true;
       if(count) { plants.visible=F.biomeProps; mesh.add(plants); }
     }
     if(rockCount) {
@@ -222,7 +222,7 @@ export function createTerrain(scene, physics) {
         dummy.rotation.set(rx*2,rz*6.28,0); dummy.scale.set(s,s*0.65,s*0.9);
         dummy.updateMatrix(); rocks.setMatrixAt(count++,dummy.matrix);
       }
-      rocks.count=count; rocks.instanceMatrix.needsUpdate=true; rocks.castShadow=false; rocks.receiveShadow=false;
+      rocks.count=count; rocks.instanceMatrix.needsUpdate=true; rocks.castShadow=true; rocks.receiveShadow=true;
       if(count) { rocks.visible=F.biomeProps; mesh.add(rocks); }
     }
   }
@@ -234,7 +234,9 @@ export function createTerrain(scene, physics) {
     const pointStep=near?cfg.snowNearPointStep:cfg.snowFarPointStep;
     const baseX=cx*size,baseZ=cz*size,across=Math.ceil(size/piece);
     for(let pz=0;pz<across;pz++) for(let px=0;px<across;px++) {
-      const tx=baseX+px*piece,tz=baseZ+pz*piece,mid=tz+piece*0.5,center=roadCenter(mid),xs=[];
+      const tx=baseX+px*piece,tz=baseZ+pz*piece,mid=tz+piece*0.5;
+      if(biomeAt(mid).name!=='snow') continue;
+      const center=roadCenter(mid),xs=[];
       for(let x=tx;x<tx+piece-0.001;) {
         xs.push(x);
         x+=Math.abs(x-center)<=6?cfg.snowNearPointStep:pointStep;
@@ -262,7 +264,7 @@ export function createTerrain(scene, physics) {
       geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
       geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
       const mesh=new THREE.Mesh(geometry,snowMaterial);
-      mesh.position.set(tx-origin.x,0,tz-origin.z);mesh.frustumCulled=true;mesh.renderOrder=1;root.add(mesh);pieces.push(mesh);
+      mesh.position.set(tx-origin.x,0,tz-origin.z);mesh.frustumCulled=true;mesh.renderOrder=1;mesh.receiveShadow=true;root.add(mesh);pieces.push(mesh);
     }
     return pieces;
   }
@@ -294,7 +296,7 @@ export function createTerrain(scene, physics) {
     mesh.position.set(wx-origin.x,0,wz-origin.z);mesh.receiveShadow=true;mesh.frustumCulled=true;root.add(mesh);
     const biome=biomeAt(wz+size*0.5);
     addProps(mesh,cx,cz,biome);
-    const snowMeshes=biome.name==='snow'?addSnowPieces(cx,cz):[];
+    const snowMeshes=addSnowPieces(cx,cz);
     const collider=world.createCollider(RAPIER.ColliderDesc.trimesh(vertices,indices).setTranslation(wx-origin.x,0,wz-origin.z));
     const chunk={mesh,geometry,collider,cx,cz,snowMeshes};
     chunks.set(key,chunk);
