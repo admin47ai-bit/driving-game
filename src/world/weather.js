@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG as C } from '../config.js';
 
 const TYPES = ['clear','rain','snow','sandstorm'];
 const WEATHER = {
@@ -58,10 +59,11 @@ export function createWeatherSystem({scene,sun,hemi,carGroup}) {
     const activeType=blend<0.5?TYPES[current]:TYPES[target];
     const activeWeather=WEATHER[activeType];
     const weatherAmount=Math.max((1-t)*(a.rate>0?1:0),t*(b.rate>0?1:0));
-    sun.intensity=flags.dayNight?1.8*(0.12+0.88*day):1.8;
-    hemi.intensity=flags.dayNight?0.3+1.3*day:1.6;
-    const sunAngle=flags.dayNight?angle:Math.PI/2;
-    sun.position.set(carGroup.position.x+Math.cos(sunAngle)*90,carGroup.position.y+Math.sin(sunAngle)*90,carGroup.position.z+32);
+    sun.intensity=flags.dayNight?C.environment.sunIntensity*(0.12+0.88*day):C.environment.sunIntensity;
+    hemi.intensity=flags.dayNight?C.environment.hemiIntensity*(0.22+0.78*day):C.environment.hemiIntensity;
+    const azimuth=THREE.MathUtils.degToRad(C.environment.sunAzimuth), sunElevation=THREE.MathUtils.degToRad(C.environment.sunElevation);
+    const sunRight=Math.sin(azimuth)*C.environment.sunDistance, sunForward=Math.cos(azimuth)*C.environment.sunDistance, sunHeight=Math.sin(sunElevation)*C.environment.sunDistance;
+    sun.position.set(carGroup.position.x+sunRight,carGroup.position.y+sunHeight,carGroup.position.z+sunForward);
     sun.target.position.copy(carGroup.position);
     if(flags.dayNight) {
       scene.background.lerp(nightSky,night*0.76);
