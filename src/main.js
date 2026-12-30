@@ -100,7 +100,7 @@ const mapCanvas=$('mini-map'),mapContext=mapCanvas.getContext('2d');
 let lakeWaypoint=false;
 const mapLakeZ=(C.lake.start+C.lake.end)*0.5;
 const mapLakeX=z=>Math.sin(z*0.0032)*22+Math.sin(z*0.0011)*11;
-const mapRange=650;
+const mapRange=1800;
 function drawMiniMap(playerX,playerZ,yaw) {
   const ctx=mapContext,w=mapCanvas.width,h=mapCanvas.height,cx=w*0.5,cy=h*0.53,scale=(w*0.43)/mapRange;
   ctx.clearRect(0,0,w,h);
