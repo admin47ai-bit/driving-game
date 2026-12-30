@@ -25,7 +25,7 @@ const settings = {
   autosave: stored.settings?.autosave !== false
 };
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = C.environment.toneMappingExposure;
 const qualityScale = { low:0.75, medium:1, high:1.5 };
