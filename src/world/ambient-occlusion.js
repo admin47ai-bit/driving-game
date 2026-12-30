@@ -70,6 +70,8 @@ export function createAmbientOcclusion({ renderer, scene, camera, carGroup }) {
   addEventListener('resize', resize);
   return {
     composer,
+    depthTexture: gtaoPass.depthTexture,
+    insertPass(pass) { composer.insertPass(pass, composer.passes.length - 1); },
     update,
     render() { composer.render(); },
     setEnabled,
