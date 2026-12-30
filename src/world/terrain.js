@@ -115,8 +115,8 @@ export function createTerrain(scene, physics) {
     const height=base+dunes+forestRoll+mountain+rockRoughness;
     const lake=C.lake;
     const distanceFromRoad=Math.abs(x-roadCenter(z));
-    if(F.planarLake&&distanceFromRoad>lake.roadHalfWidth&&distanceFromRoad<lake.halfWidth&&z>=lake.start&&z<=lake.end) return lake.level-0.25;
-    if(F.planarLake&&distanceFromRoad<=lake.roadHalfWidth&&z>=lake.start-lake.rampLength&&z<=lake.end+lake.rampLength) {
+    if(distanceFromRoad>lake.roadHalfWidth&&distanceFromRoad<lake.halfWidth&&z>=lake.start&&z<=lake.end) return lake.level-0.25;
+    if(distanceFromRoad<=lake.roadHalfWidth&&z>=lake.start-lake.rampLength&&z<=lake.end+lake.rampLength) {
       if(z<lake.start) return THREE.MathUtils.lerp(height,lake.level,smooth((z-(lake.start-lake.rampLength))/lake.rampLength));
       if(z>lake.end) return THREE.MathUtils.lerp(lake.level,height,smooth((z-lake.end)/lake.rampLength));
       return lake.level;
