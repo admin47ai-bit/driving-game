@@ -84,7 +84,6 @@ void main(){
   function update(origin={x:0,z:0},elapsed=0) {
     group.position.set(-origin.x,0,-origin.z);
     material.uniforms.time.value=elapsed;
-    if(!enabled||disposed) { water.visible=enabled; return; }
     const distance=Math.abs(camera.position.z+origin.z-(LAKE_START+LAKE_END)*0.5);
     lakeCenter.set(roadCenter((LAKE_START+LAKE_END)*0.5)-origin.x,LAKE_LEVEL,(LAKE_START+LAKE_END)*0.5-origin.z);
     lakeSphere.set(lakeCenter,Math.hypot((LAKE_END-LAKE_START)*0.5,LAKE_HALF_WIDTH));
@@ -92,7 +91,7 @@ void main(){
     viewFrustum.setFromProjectionMatrix(viewProjection);
     const nearLake=distance<440&&viewFrustum.intersectsSphere(lakeSphere);
     water.visible=nearLake;
-    if(!nearLake) return;
+    if(!nearLake||!enabled||disposed) return;
     mirrorCamera.position.set(camera.position.x,2*planeY-camera.position.y,camera.position.z);
     camera.getWorldDirection(worldDirection);
     worldDirection.y*=-1;
@@ -117,7 +116,7 @@ void main(){
     water.visible=true;
     lastRender++;
   }
-  function setEnabled(value){enabled=!!value;water.visible=enabled;}
+  function setEnabled(value){enabled=!!value;}
   return {
     update,setEnabled,
     get renderCount(){return lastRender;},
