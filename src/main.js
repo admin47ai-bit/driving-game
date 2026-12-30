@@ -12,7 +12,8 @@ import { createBiomeTransition } from './world/biome-transition.js';
 import { createWeatherSystem } from './world/weather.js';
 import { createAudioSystem } from './world/audio.js';
 import { createAmbientOcclusion } from './world/ambient-occlusion.js';
-import { createHdriEnvironment } from './world/hdri-environment.js';\nimport { createPlanarLake } from './world/planar-lake.js';
+import { createHdriEnvironment } from './world/hdri-environment.js';
+import { createPlanarLake } from './world/planar-lake.js';
 
 const SAVE_KEY = 'endless-drive-save-v1';
 let stored = {};
@@ -68,7 +69,8 @@ const biomeTransitions = createBiomeTransition({ interval:720, duration:90 });
 const car = createCar(physics);
 const model = createModel(scene);
 const ambientOcclusion = createAmbientOcclusion({ renderer, scene, camera, carGroup:model.group });
-const hdri = createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment:environmentTarget });\nconst lake = createPlanarLake({ scene, renderer, camera, quality:settings.quality });
+const hdri = createHdriEnvironment({ renderer, scene, camera, fallbackEnvironment:environmentTarget });
+const lake = createPlanarLake({ scene, renderer, camera, quality:settings.quality });
 const weather = createWeatherSystem({ scene, sun, hemi, carGroup:model.group });
 const audio = createAudioSystem();
 const hud = createHud();
@@ -77,7 +79,8 @@ debugGui.add(F,'proceduralNormalMaps').name('Procedural normal maps').onChange(v
 debugGui.add(F,'materialRoughness').name('Material roughness detail').onChange(value=>terrain.setRoughnessEnabled(value));
 debugGui.add(F,'ambientOcclusion').name('Ambient occlusion').onChange(value=>ambientOcclusion.setEnabled(value));
 debugGui.add(F,'hdriEnvironment').name('HDRI sunset').onChange(value=>hdri.setEnabled(value));
-debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});\ndebugGui.add(F,'planarLake').name('Planar lake reflection').onChange(value=>lake.setEnabled(value));
+debugGui.add(F,'shadows').name('Soft shadows').onChange(value=>{renderer.shadowMap.enabled=!!value&&settings.quality!=='low';sun.castShadow=renderer.shadowMap.enabled;});
+debugGui.add(F,'planarLake').name('Planar lake reflection').onChange(value=>lake.setEnabled(value));
 debugGui.close();
 
 if (Number.isFinite(stored.x) && Number.isFinite(stored.z) && Number.isFinite(stored.yaw)) {
@@ -193,6 +196,7 @@ renderer.setAnimationLoop(now => {
     audio.update(car,weatherState,false,false);
     hud.update(car,activeBiome||'Grassland',null,weatherState,settings.units);
   }
-  lake.update(terrain.origin,simTime);\n  ambientOcclusion.render();
+  lake.update(terrain.origin,simTime);
+  ambientOcclusion.render();
 });
 window.game = { car, world:physics.world, terrain, FEATURES:F, renderer, settings, get running(){return running;}, get time(){return simTime;}, get biomeTransition(){return biomeTransitions.state;}, forceBiomeTransition(){return biomeTransitions.force();}, nextWeather(){weather.nextWeather();}, advanceTime(){weather.advanceTime();}, audio, ambientOcclusion, hdri, lake };
