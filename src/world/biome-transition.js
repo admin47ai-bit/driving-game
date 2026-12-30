@@ -1,5 +1,5 @@
 // Time-driven biome sequence. Only moving time counts; stopped time is ignored.
-const BIOME_NAMES = ['grassland','desert','snow','forest','mountains'];
+const BIOME_NAMES = ['grassland','desert','forest','mountains'];
 const clamp01 = value => Math.max(0, Math.min(1, value));
 const smooth = value => { const t=clamp01(value); return t*t*(3-2*t); };
 
